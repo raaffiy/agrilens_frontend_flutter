@@ -27,5 +27,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/logo.png
     - assets/images/latarbelakang.jpeg
     - assets/images/latarbelakang2.jpeg

@@ -128,46 +128,61 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColors.heading),
             ),
             const SizedBox(height: 10),
-            GridView.count(
-              crossAxisCount: 2,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 1.55,
-              children: [
-                _MenuTile(
-                  icon: Icons.park_outlined,
-                  title: 'Greenhouse Saya',
-                  sub: 'Tanaman, IoT, Perawatan',
-                  tone: AgriTone.green,
-                  onTap: () => Navigator.of(context).push(agriFadeRoute(const GreenhouseWorkspaceScreen())),
-                ),
-                _MenuTile(
-                  icon: Icons.inventory_2_outlined,
-                  title: 'Produk Tanaman',
-                  sub: '${_products.length} produk di toko',
-                  tone: AgriTone.sky,
-                  onTap: () => Navigator.of(context).push(agriFadeRoute(const SellerProductsScreen())),
-                ),
-                _MenuTile(
-                  icon: Icons.assignment_outlined,
-                  title: 'Pesanan COD',
-                  sub: '${activeOrders.length} pesanan aktif',
-                  tone: AgriTone.indigo,
-                  onTap: () => Navigator.of(context).push(agriFadeRoute(const SellerOrdersScreen())),
-                ),
-                _MenuTile(
-                  icon: Icons.person_outline_rounded,
-                  title: 'Profil Akun',
-                  sub: 'Info akun, toko & COD',
-                  tone: AgriTone.teal,
-                  onTap: () => Navigator.of(context).push(agriFadeRoute(const SellerProfileScreen())),
-                ),
-              ],
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _MenuTile(
+                      icon: Icons.park_outlined,
+                      title: 'Greenhouse Saya',
+                      sub: 'Tanaman, IoT, Perawatan',
+                      tone: AgriTone.green,
+                      onTap: () => Navigator.of(context).push(agriFadeRoute(const GreenhouseWorkspaceScreen())),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _MenuTile(
+                      icon: Icons.inventory_2_outlined,
+                      title: 'Produk Tanaman',
+                      sub: '${_products.length} produk di toko',
+                      tone: AgriTone.sky,
+                      onTap: () => Navigator.of(context).push(agriFadeRoute(const SellerProductsScreen())),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _MenuTile(
+                      icon: Icons.assignment_outlined,
+                      title: 'Pesanan COD',
+                      sub: '${activeOrders.length} pesanan aktif',
+                      tone: AgriTone.indigo,
+                      onTap: () => Navigator.of(context).push(agriFadeRoute(const SellerOrdersScreen())),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _MenuTile(
+                      icon: Icons.person_outline_rounded,
+                      title: 'Profil Akun',
+                      sub: 'Info akun, toko & COD',
+                      tone: AgriTone.teal,
+                      onTap: () => Navigator.of(context).push(agriFadeRoute(const SellerProfileScreen())),
+                    ),
+                  ),
+                ],
+              ),
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
             const Text(
               'Ringkasan Seller',
               style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColors.heading),
@@ -493,8 +508,8 @@ class _MenuTile extends StatelessWidget {
             decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
             child: Icon(icon, color: fg, size: 19),
           ),
-          const Spacer(),
-          Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.heading)),
+          const SizedBox(height: 10),
+          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.heading)),
           Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
         ],
       ),

@@ -143,7 +143,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ),
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
             const Text(
               'Overview & Statistik Platform',
               style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColors.heading),

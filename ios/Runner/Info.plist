@@ -7,7 +7,11 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Agrilens Flutter</string>
+	<string>AgriLens</string>
+	<key>NSCameraUsageDescription</key>
+	<string>AgriLens membutuhkan akses kamera untuk mengambil foto tanaman, tanah, dan unit greenhouse.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>AgriLens membutuhkan akses galeri foto untuk mengunggah gambar tanaman, produk, toko, dan greenhouse.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

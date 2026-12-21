@@ -183,12 +183,12 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
 
             // 3 Pillars
             const Text(
               'Fitur Utama Ekosistem',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.heading),
+              style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: AppColors.heading),
             ),
             const SizedBox(height: 10),
             _FeatureTile(
@@ -215,14 +215,14 @@ class HomeScreen extends StatelessWidget {
               onTap: () => app.setNavIndex(1),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
             // Latar Belakang
             Container(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: AppColors.primarySoft.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: AppColors.primarySoftBorder),
               ),
               child: Column(
@@ -232,19 +232,19 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   const Text(
                     'Latar Belakang AgriLens',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.heading),
+                    style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: AppColors.heading),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   const Text(
                     'AgriLens lahir untuk menghadirkan sistem monitoring budidaya greenhouse yang rapi, edukatif, dan terhubung langsung dengan pasar lokal di kawasan Telkom University.',
-                    style: TextStyle(fontSize: 13, height: 1.55, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 12.5, height: 1.5, color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 12),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(14),
                     child: Image.asset(
                       'assets/images/latarbelakang2.jpeg',
-                      height: 160,
+                      height: 155,
                       width: double.infinity,
                       fit: BoxFit.cover,
                     ),
@@ -253,48 +253,63 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
             const Text(
               'Manfaat AgriLens',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.heading),
+              style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: AppColors.heading),
             ),
             const SizedBox(height: 10),
-            GridView.count(
-              crossAxisCount: 2,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 0.95,
-              children: const [
-                _BenefitCard(
-                  icon: Icons.menu_book_outlined,
-                  title: 'Edukasi Terarah',
-                  desc: 'Modul tanam, pembuatan pupuk, jadwal perawatan & rekomendasi otomatis.',
-                ),
-                _BenefitCard(
-                  icon: Icons.sensors_outlined,
-                  title: 'Data Siap IoT',
-                  desc: 'Pencatatan suhu, kelembapan & pH siap integrasi sensor IoT.',
-                ),
-                _BenefitCard(
-                  icon: Icons.verified_user_outlined,
-                  title: 'COD Aman Telkom',
-                  desc: '5 titik temu strategis di Telkom Univ & Podomoro Park.',
-                ),
-                _BenefitCard(
-                  icon: Icons.trending_up_rounded,
-                  title: 'Panen ke Katalog',
-                  desc: 'Riwayat panen terhubung langsung ke stok marketplace Seller.',
-                ),
-              ],
+            const IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _BenefitCard(
+                      icon: Icons.menu_book_outlined,
+                      title: 'Edukasi Terarah',
+                      desc: 'Modul tanam, pupuk & jadwal perawatan otomatis.',
+                    ),
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: _BenefitCard(
+                      icon: Icons.sensors_outlined,
+                      title: 'Data Siap IoT',
+                      desc: 'Catat suhu, kelembapan & pH siap integrasi sensor.',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            const IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _BenefitCard(
+                      icon: Icons.verified_user_outlined,
+                      title: 'COD Aman Telkom',
+                      desc: '5 titik temu sekitar Telkom Univ & Podomoro Park.',
+                    ),
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: _BenefitCard(
+                      icon: Icons.trending_up_rounded,
+                      title: 'Panen ke Katalog',
+                      desc: 'Riwayat panen terhubung ke stok marketplace.',
+                    ),
+                  ),
+                ],
+              ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
             AgriCard(
               onTap: () => app.setNavIndex(3),
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(15),
               color: AppColors.primary,
               borderColor: AppColors.primary,
               child: const Row(
@@ -316,17 +331,17 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: 10),
-                  Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 18),
+                  Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 17),
                 ],
               ),
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
             const Center(
               child: Text(
                 'Beroperasi di kawasan Telkom University & Podomoro Park\n© AgriLens — Modern Natural Agritech',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.5),
+                style: TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.45),
               ),
             ),
           ],
@@ -403,29 +418,27 @@ class _BenefitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AgriCard(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: AppColors.primary, size: 20),
+            child: Icon(icon, color: AppColors.primary, size: 19),
           ),
-          const Spacer(),
+          const SizedBox(height: 10),
           Text(
             title,
             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.heading),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Text(
             desc,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.35),
           ),
         ],

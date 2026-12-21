@@ -6,12 +6,12 @@ import '../theme/app_theme.dart';
 
 /// Helper utilities for spacing around floating Liquid Glass chrome.
 class AgriLayout {
-  static double bottomNavInset(BuildContext context, {double extra = 16}) {
-    return MediaQuery.paddingOf(context).bottom + 90 + extra;
+  static double bottomNavInset(BuildContext context, {double extra = 8}) {
+    return MediaQuery.paddingOf(context).bottom + 78 + extra;
   }
 }
 
-/// Reusable Liquid Glass surface with backdrop blur, subtle translucent gradient,
+/// Reusable Liquid Glass surface with lightweight backdrop blur, subtle translucent gradient,
 /// crisp specular border highlight, and soft ambient shadow.
 class AgriGlassContainer extends StatelessWidget {
   final Widget child;
@@ -31,58 +31,55 @@ class AgriGlassContainer extends StatelessWidget {
     this.borderRadius = const BorderRadius.all(Radius.circular(24)),
     this.padding,
     this.margin,
-    this.blurSigma = 20,
-    this.opacity = 0.78,
+    this.blurSigma = 12,
+    this.opacity = 0.80,
     this.tintColor,
     this.borderColor,
-    this.borderWidth = 1.2,
+    this.borderWidth = 1.1,
     this.boxShadow,
   });
 
   @override
   Widget build(BuildContext context) {
     final tint = tintColor ?? AppColors.primarySoft;
-    return Container(
-      margin: margin,
-      decoration: BoxDecoration(
-        borderRadius: borderRadius,
-        boxShadow: boxShadow ??
-            [
-              BoxShadow(
-                color: AppColors.heading.withValues(alpha: 0.08),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
+    return RepaintBoundary(
+      child: Container(
+        margin: margin,
+        decoration: BoxDecoration(
+          borderRadius: borderRadius,
+          boxShadow: boxShadow ??
+              [
+                BoxShadow(
+                  color: AppColors.heading.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+        ),
+        child: ClipRRect(
+          borderRadius: borderRadius,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+            child: Container(
+              padding: padding,
+              decoration: BoxDecoration(
+                borderRadius: borderRadius,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withValues(alpha: opacity),
+                    tint.withValues(alpha: 0.30),
+                    Colors.white.withValues(alpha: (opacity - 0.05).clamp(0.50, 0.96)),
+                  ],
+                ),
+                border: Border.all(
+                  color: borderColor ?? Colors.white.withValues(alpha: 0.85),
+                  width: borderWidth,
+                ),
               ),
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.07),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
-      ),
-      child: ClipRRect(
-        borderRadius: borderRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              borderRadius: borderRadius,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withValues(alpha: opacity),
-                  tint.withValues(alpha: 0.34),
-                  Colors.white.withValues(alpha: (opacity - 0.06).clamp(0.45, 0.96)),
-                ],
-              ),
-              border: Border.all(
-                color: borderColor ?? Colors.white.withValues(alpha: 0.85),
-                width: borderWidth,
-              ),
+              child: child,
             ),
-            child: child,
           ),
         ),
       ),
@@ -118,41 +115,36 @@ class AgriGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.white.withValues(alpha: 0.86),
-                AppColors.background.withValues(alpha: 0.76),
-              ],
-            ),
-            border: Border(
-              bottom: BorderSide(color: AppColors.border.withValues(alpha: 0.75)),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.heading.withValues(alpha: 0.04),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
+    return RepaintBoundary(
+      child: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withValues(alpha: 0.88),
+                  AppColors.background.withValues(alpha: 0.80),
+                ],
               ),
-            ],
-          ),
-          child: AppBar(
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            centerTitle: centerTitle,
-            automaticallyImplyLeading: automaticallyImplyLeading,
-            leading: leading,
-            title: titleWidget ?? (title != null ? Text(title!) : null),
-            actions: actions,
-            bottom: bottom,
+              border: Border(
+                bottom: BorderSide(color: AppColors.border.withValues(alpha: 0.8)),
+              ),
+            ),
+            child: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              centerTitle: centerTitle,
+              automaticallyImplyLeading: automaticallyImplyLeading,
+              leading: leading,
+              title: titleWidget ?? (title != null ? Text(title!) : null),
+              actions: actions,
+              bottom: bottom,
+            ),
           ),
         ),
       ),
@@ -178,14 +170,15 @@ void showAgriToast(
     ..showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
+        duration: const Duration(milliseconds: 2400),
         backgroundColor: Colors.transparent,
         elevation: 0,
         padding: EdgeInsets.zero,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         content: AgriGlassContainer(
           borderRadius: BorderRadius.circular(18),
-          blurSigma: 18,
-          opacity: 0.88,
+          blurSigma: 12,
+          opacity: 0.90,
           tintColor: bg,
           borderColor: fg.withValues(alpha: 0.35),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -222,14 +215,14 @@ void showAgriToast(
 Route<T> agriFadeRoute<T>(Widget page) {
   return PageRouteBuilder<T>(
     pageBuilder: (_, _, _) => page,
-    transitionDuration: const Duration(milliseconds: 240),
-    reverseTransitionDuration: const Duration(milliseconds: 200),
+    transitionDuration: const Duration(milliseconds: 190),
+    reverseTransitionDuration: const Duration(milliseconds: 160),
     transitionsBuilder: (_, animation, _, child) {
       final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
       return FadeTransition(
         opacity: curved,
         child: SlideTransition(
-          position: Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero).animate(curved),
+          position: Tween<Offset>(begin: const Offset(0, 0.02), end: Offset.zero).animate(curved),
           child: child,
         ),
       );
@@ -271,8 +264,8 @@ class _AgriPressScaleState extends State<AgriPressScale> {
   @override
   Widget build(BuildContext context) {
     return AnimatedScale(
-      scale: _pressed ? 0.98 : 1.0,
-      duration: const Duration(milliseconds: 120),
+      scale: _pressed ? 0.985 : 1.0,
+      duration: const Duration(milliseconds: 95),
       curve: Curves.easeOut,
       child: Material(
         color: Colors.transparent,
@@ -318,9 +311,9 @@ class AgriCard extends StatelessWidget {
         border: Border.all(color: borderColor ?? AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: AppColors.heading.withValues(alpha: 0.045),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+            color: AppColors.heading.withValues(alpha: 0.035),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -397,7 +390,7 @@ class AgriStatCard extends StatelessWidget {
     final (bg, fg, _) = toneColors(tone);
     return AgriCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       child: Row(
         children: [
           Expanded(
@@ -411,37 +404,37 @@ class AgriStatCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
+                    letterSpacing: 0.4,
                     color: AppColors.textSecondary,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: 19,
                     fontWeight: FontWeight.w700,
                     color: AppColors.heading,
                   ),
                 ),
                 if (sub != null && sub!.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     sub!,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Container(
-            width: 44,
-            height: 44,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
@@ -502,33 +495,14 @@ class AgriFilterChips<T> extends StatelessWidget {
               onTap: () => onChanged(opt.value),
               borderRadius: BorderRadius.circular(12),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
+                duration: const Duration(milliseconds: 140),
                 padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
                 decoration: BoxDecoration(
-                  gradient: active
-                      ? LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Colors.white.withValues(alpha: 0.72),
-                            AppColors.primarySoft,
-                          ],
-                        )
-                      : null,
-                  color: active ? null : Colors.white.withValues(alpha: 0.88),
+                  color: active ? AppColors.primarySoft : Colors.white.withValues(alpha: 0.90),
                   borderRadius: BorderRadius.circular(13),
                   border: Border.all(
                     color: active ? AppColors.primarySoftBorder : AppColors.border,
                   ),
-                  boxShadow: active
-                      ? [
-                          BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.14),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ]
-                      : null,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -827,7 +801,7 @@ Future<T?> showAgriFormSheet<T>(
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
             child: Container(
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.9,
@@ -950,7 +924,7 @@ Future<void> showAgriImageLightbox(
     barrierDismissible: true,
     barrierLabel: 'Tutup pratinjau gambar',
     barrierColor: Colors.transparent,
-    transitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: const Duration(milliseconds: 180),
     pageBuilder: (dialogCtx, _, _) {
       return Material(
         color: Colors.transparent,
@@ -960,7 +934,7 @@ Future<void> showAgriImageLightbox(
             GestureDetector(
               onTap: () => Navigator.of(dialogCtx).pop(),
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
                 child: Container(
                   color: AppColors.heading.withValues(alpha: 0.72),
                 ),

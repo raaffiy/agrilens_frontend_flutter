@@ -89,97 +89,87 @@ class _LiquidGlassBottomNav extends StatelessWidget {
 
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.heading.withValues(alpha: 0.12),
-                blurRadius: 28,
-                offset: const Offset(0, 10),
-              ),
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.10),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: Container(
-                height: 66,
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Colors.white.withValues(alpha: 0.80),
-                      AppColors.primarySoft.withValues(alpha: 0.44),
-                      Colors.white.withValues(alpha: 0.72),
-                    ],
-                  ),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.90),
-                    width: 1.25,
-                  ),
+      child: RepaintBoundary(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.heading.withValues(alpha: 0.10),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
                 ),
-                child: Stack(
-                  children: [
-                    AnimatedAlign(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
-                      alignment: Alignment(alignmentX, 0),
-                      child: FractionallySizedBox(
-                        widthFactor: 1 / items.length,
-                        heightFactor: 1,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(22),
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.white.withValues(alpha: 0.92),
-                                AppColors.primarySoft.withValues(alpha: 0.88),
-                              ],
-                            ),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.96),
-                              width: 1.1,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.16),
-                                blurRadius: 12,
-                                offset: const Offset(0, 3),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(26),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                child: Container(
+                  height: 62,
+                  padding: const EdgeInsets.all(4.5),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(26),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.84),
+                        AppColors.primarySoft.withValues(alpha: 0.42),
+                        Colors.white.withValues(alpha: 0.78),
+                      ],
+                    ),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.90),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: Stack(
+                    children: [
+                      AnimatedAlign(
+                        duration: const Duration(milliseconds: 210),
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment(alignmentX, 0),
+                        child: FractionallySizedBox(
+                          widthFactor: 1 / items.length,
+                          heightFactor: 1,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(21),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.94),
+                                  AppColors.primarySoft.withValues(alpha: 0.88),
+                                ],
                               ),
-                            ],
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.96),
+                                width: 1.0,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    Row(
-                      children: List.generate(items.length, (i) {
-                        final item = items[i];
-                        final selected = i == currentIndex;
-                        return Expanded(
-                          child: _LiquidGlassNavButton(
-                            icon: selected ? item.activeIcon : item.icon,
-                            label: item.label,
-                            selected: selected,
-                            onTap: () => onSelect(i),
-                          ),
-                        );
-                      }),
-                    ),
-                  ],
+                      Row(
+                        children: List.generate(items.length, (i) {
+                          final item = items[i];
+                          final selected = i == currentIndex;
+                          return Expanded(
+                            child: _LiquidGlassNavButton(
+                              icon: selected ? item.activeIcon : item.icon,
+                              label: item.label,
+                              selected: selected,
+                              onTap: () => onSelect(i),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -222,10 +212,10 @@ class _LiquidGlassNavButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedScale(
-                scale: selected ? 1.08 : 1.0,
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutBack,
-                child: Icon(icon, size: 22, color: color),
+                scale: selected ? 1.06 : 1.0,
+                duration: const Duration(milliseconds: 150),
+                curve: Curves.easeOut,
+                child: Icon(icon, size: 21, color: color),
               ),
               const SizedBox(height: 2),
               Text(
