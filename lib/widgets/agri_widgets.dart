@@ -1,0 +1,1093 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import '../config/app_config.dart';
+import '../theme/app_theme.dart';
+
+/// Helper utilities for spacing around floating Liquid Glass chrome.
+class AgriLayout {
+  static double bottomNavInset(BuildContext context, {double extra = 16}) {
+    return MediaQuery.paddingOf(context).bottom + 90 + extra;
+  }
+}
+
+/// Reusable Liquid Glass surface with backdrop blur, subtle translucent gradient,
+/// crisp specular border highlight, and soft ambient shadow.
+class AgriGlassContainer extends StatelessWidget {
+  final Widget child;
+  final BorderRadiusGeometry borderRadius;
+  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? margin;
+  final double blurSigma;
+  final double opacity;
+  final Color? tintColor;
+  final Color? borderColor;
+  final double borderWidth;
+  final List<BoxShadow>? boxShadow;
+
+  const AgriGlassContainer({
+    super.key,
+    required this.child,
+    this.borderRadius = const BorderRadius.all(Radius.circular(24)),
+    this.padding,
+    this.margin,
+    this.blurSigma = 20,
+    this.opacity = 0.78,
+    this.tintColor,
+    this.borderColor,
+    this.borderWidth = 1.2,
+    this.boxShadow,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = tintColor ?? AppColors.primarySoft;
+    return Container(
+      margin: margin,
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: boxShadow ??
+            [
+              BoxShadow(
+                color: AppColors.heading.withValues(alpha: 0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.07),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+          child: Container(
+            padding: padding,
+            decoration: BoxDecoration(
+              borderRadius: borderRadius,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withValues(alpha: opacity),
+                  tint.withValues(alpha: 0.34),
+                  Colors.white.withValues(alpha: (opacity - 0.06).clamp(0.45, 0.96)),
+                ],
+              ),
+              border: Border.all(
+                color: borderColor ?? Colors.white.withValues(alpha: 0.85),
+                width: borderWidth,
+              ),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Translucent frosted glass AppBar preserving Material toolbar geometry.
+class AgriGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
+  final String? title;
+  final Widget? titleWidget;
+  final List<Widget>? actions;
+  final Widget? leading;
+  final bool automaticallyImplyLeading;
+  final PreferredSizeWidget? bottom;
+  final bool centerTitle;
+
+  const AgriGlassAppBar({
+    super.key,
+    this.title,
+    this.titleWidget,
+    this.actions,
+    this.leading,
+    this.automaticallyImplyLeading = true,
+    this.bottom,
+    this.centerTitle = false,
+  });
+
+  @override
+  Size get preferredSize => Size.fromHeight(
+        kToolbarHeight + (bottom?.preferredSize.height ?? 0),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withValues(alpha: 0.86),
+                AppColors.background.withValues(alpha: 0.76),
+              ],
+            ),
+            border: Border(
+              bottom: BorderSide(color: AppColors.border.withValues(alpha: 0.75)),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.heading.withValues(alpha: 0.04),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: AppBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            centerTitle: centerTitle,
+            automaticallyImplyLeading: automaticallyImplyLeading,
+            leading: leading,
+            title: titleWidget ?? (title != null ? Text(title!) : null),
+            actions: actions,
+            bottom: bottom,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void showAgriToast(
+  BuildContext context,
+  String message, {
+  AgriTone tone = AgriTone.green,
+}) {
+  if (!context.mounted) return;
+  final (bg, fg, icon) = switch (tone) {
+    AgriTone.rose => (AppColors.roseBg, AppColors.roseText, Icons.error_outline_rounded),
+    AgriTone.amber => (AppColors.amberBg, AppColors.amberText, Icons.warning_amber_rounded),
+    AgriTone.sky => (AppColors.skyBg, AppColors.skyText, Icons.info_outline_rounded),
+    _ => (AppColors.primarySoft, AppColors.primary, Icons.check_circle_rounded),
+  };
+
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        padding: EdgeInsets.zero,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        content: AgriGlassContainer(
+          borderRadius: BorderRadius.circular(18),
+          blurSigma: 18,
+          opacity: 0.88,
+          tintColor: bg,
+          borderColor: fg.withValues(alpha: 0.35),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: bg.withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: fg.withValues(alpha: 0.2)),
+                ),
+                child: Icon(icon, color: fg, size: 18),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  style: const TextStyle(
+                    color: AppColors.heading,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+}
+
+Route<T> agriFadeRoute<T>(Widget page) {
+  return PageRouteBuilder<T>(
+    pageBuilder: (_, _, _) => page,
+    transitionDuration: const Duration(milliseconds: 240),
+    reverseTransitionDuration: const Duration(milliseconds: 200),
+    transitionsBuilder: (_, animation, _, child) {
+      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+(Color bg, Color fg, Color border) toneColors(AgriTone tone) {
+  return switch (tone) {
+    AgriTone.green => (AppColors.primarySoft, AppColors.primary, AppColors.primarySoftBorder),
+    AgriTone.amber => (AppColors.amberBg, AppColors.amberText, AppColors.amberBorder),
+    AgriTone.sky => (AppColors.skyBg, AppColors.skyText, AppColors.skyBorder),
+    AgriTone.indigo => (AppColors.indigoBg, AppColors.indigoText, AppColors.indigoBorder),
+    AgriTone.teal => (AppColors.tealBg, AppColors.tealText, AppColors.tealBorder),
+    AgriTone.rose => (AppColors.roseBg, AppColors.roseText, AppColors.roseBorder),
+    AgriTone.slate => (AppColors.background, AppColors.textSecondary, AppColors.border),
+  };
+}
+
+class AgriPressScale extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final BorderRadius borderRadius;
+
+  const AgriPressScale({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.borderRadius = const BorderRadius.all(Radius.circular(18)),
+  });
+
+  @override
+  State<AgriPressScale> createState() => _AgriPressScaleState();
+}
+
+class _AgriPressScaleState extends State<AgriPressScale> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: _pressed ? 0.98 : 1.0,
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: widget.borderRadius,
+        child: InkWell(
+          borderRadius: widget.borderRadius,
+          onTap: widget.onTap,
+          onHighlightChanged: (v) {
+            if (mounted) setState(() => _pressed = v);
+          },
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+class AgriCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  final Color? color;
+  final Color? borderColor;
+  final VoidCallback? onTap;
+  final BorderRadius borderRadius;
+
+  const AgriCard({
+    super.key,
+    required this.child,
+    this.padding,
+    this.color,
+    this.borderColor,
+    this.onTap,
+    this.borderRadius = const BorderRadius.all(Radius.circular(18)),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final container = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color ?? AppColors.surface,
+        borderRadius: borderRadius,
+        border: Border.all(color: borderColor ?? AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.heading.withValues(alpha: 0.045),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: child,
+    );
+
+    if (onTap == null) return container;
+    return AgriPressScale(onTap: onTap, borderRadius: borderRadius, child: container);
+  }
+}
+
+class AgriStatusBadge extends StatelessWidget {
+  final String label;
+  final AgriTone tone;
+  final IconData? icon;
+
+  const AgriStatusBadge({
+    super.key,
+    required this.label,
+    this.tone = AgriTone.green,
+    this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg, border) = toneColors(tone);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: fg),
+            const SizedBox(width: 5),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: fg, fontSize: 11.5, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AgriStatCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final String? sub;
+  final IconData icon;
+  final AgriTone tone;
+  final VoidCallback? onTap;
+
+  const AgriStatCard({
+    super.key,
+    required this.label,
+    required this.value,
+    this.sub,
+    required this.icon,
+    this.tone = AgriTone.green,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg, _) = toneColors(tone);
+    return AgriCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.heading,
+                  ),
+                ),
+                if (sub != null && sub!.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    sub!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withValues(alpha: 0.85),
+                  bg,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
+              boxShadow: [
+                BoxShadow(
+                  color: fg.withValues(alpha: 0.22),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Icon(icon, color: fg, size: 22),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AgriFilterOption<T> {
+  final T value;
+  final String label;
+  final IconData? icon;
+
+  const AgriFilterOption({required this.value, required this.label, this.icon});
+}
+
+class AgriFilterChips<T> extends StatelessWidget {
+  final List<AgriFilterOption<T>> options;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  const AgriFilterChips({
+    super.key,
+    required this.options,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: options.map((opt) {
+          final active = opt.value == value;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: InkWell(
+              onTap: () => onChanged(opt.value),
+              borderRadius: BorderRadius.circular(12),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+                decoration: BoxDecoration(
+                  gradient: active
+                      ? LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Colors.white.withValues(alpha: 0.72),
+                            AppColors.primarySoft,
+                          ],
+                        )
+                      : null,
+                  color: active ? null : Colors.white.withValues(alpha: 0.88),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(
+                    color: active ? AppColors.primarySoftBorder : AppColors.border,
+                  ),
+                  boxShadow: active
+                      ? [
+                          BoxShadow(
+                            color: AppColors.primary.withValues(alpha: 0.14),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (opt.icon != null) ...[
+                      Icon(
+                        opt.icon,
+                        size: 15,
+                        color: active ? AppColors.primary : AppColors.textSecondary,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(
+                      opt.label,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: active ? AppColors.primary : AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class AgriEmptyState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String description;
+  final Widget? action;
+
+  const AgriEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.description,
+    this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AgriCard(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.18),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Icon(icon, color: AppColors.primary, size: 28),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.heading),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            description,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.5),
+          ),
+          if (action != null) ...[
+            const SizedBox(height: 16),
+            action!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class AgriSkeletonBox extends StatefulWidget {
+  final double height;
+  final double? width;
+  final double radius;
+
+  const AgriSkeletonBox({super.key, this.height = 100, this.width, this.radius = 18});
+
+  @override
+  State<AgriSkeletonBox> createState() => _AgriSkeletonBoxState();
+}
+
+class _AgriSkeletonBoxState extends State<AgriSkeletonBox> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.45, end: 0.9).animate(_controller),
+      child: Container(
+        width: widget.width ?? double.infinity,
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: AppColors.border,
+          borderRadius: BorderRadius.circular(widget.radius),
+        ),
+      ),
+    );
+  }
+}
+
+class AgriNetworkImage extends StatelessWidget {
+  final String? urlOrPath;
+  final double height;
+  final double? width;
+  final BoxFit fit;
+  final BorderRadius? borderRadius;
+  final IconData fallbackIcon;
+
+  const AgriNetworkImage({
+    super.key,
+    required this.urlOrPath,
+    this.height = 160,
+    this.width,
+    this.fit = BoxFit.cover,
+    this.borderRadius,
+    this.fallbackIcon = Icons.eco_rounded,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final resolved = AppConfig.resolveAssetUrl(urlOrPath);
+    final widgetContent = resolved.isEmpty
+        ? _fallback()
+        : Image.network(
+            resolved,
+            width: width ?? double.infinity,
+            height: height,
+            fit: fit,
+            loadingBuilder: (_, child, progress) {
+              if (progress == null) return child;
+              return Container(
+                width: width ?? double.infinity,
+                height: height,
+                color: AppColors.background,
+                child: const Center(
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.primary),
+                  ),
+                ),
+              );
+            },
+            errorBuilder: (_, _, _) => _fallback(),
+          );
+
+    if (borderRadius != null) {
+      return ClipRRect(borderRadius: borderRadius!, child: widgetContent);
+    }
+    return widgetContent;
+  }
+
+  Widget _fallback() => Container(
+        width: width ?? double.infinity,
+        height: height,
+        color: AppColors.background,
+        child: Icon(fallbackIcon, size: 36, color: AppColors.primary.withValues(alpha: 0.45)),
+      );
+}
+
+class AgriOrderStepper extends StatelessWidget {
+  final String status;
+
+  const AgriOrderStepper({super.key, required this.status});
+
+  static const _steps = [
+    ('pending', 'Menunggu', Icons.schedule_rounded),
+    ('confirmed', 'Dikonfirmasi', Icons.check_rounded),
+    ('preparing', 'Disiapkan', Icons.inventory_2_outlined),
+    ('ready_at_gate', 'Siap Gate', Icons.location_on_outlined),
+    ('completed', 'Selesai', Icons.verified_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    if (status == 'cancelled') {
+      return const AgriStatusBadge(
+        label: 'Pesanan Dibatalkan',
+        tone: AgriTone.rose,
+        icon: Icons.cancel_outlined,
+      );
+    }
+
+    final currentStep = AppConfig.getOrderStatusMeta(status).step;
+    return Row(
+      children: List.generate(_steps.length * 2 - 1, (i) {
+        if (i.isOdd) {
+          final stepNum = (i ~/ 2) + 1;
+          final passed = currentStep > stepNum;
+          return Expanded(
+            child: Container(
+              height: 2,
+              margin: const EdgeInsets.only(bottom: 18),
+              color: passed ? AppColors.primary : AppColors.border,
+            ),
+          );
+        }
+
+        final idx = i ~/ 2;
+        final stepNum = idx + 1;
+        final (_, label, icon) = _steps[idx];
+        final isDone = currentStep >= stepNum;
+        final isCurrent = currentStep == stepNum;
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isCurrent
+                    ? AppColors.primary
+                    : isDone
+                        ? AppColors.primarySoft
+                        : AppColors.background,
+                border: Border.all(
+                  color: isCurrent || isDone ? AppColors.primary : AppColors.border,
+                ),
+              ),
+              child: Icon(
+                icon,
+                size: 15,
+                color: isCurrent
+                    ? Colors.white
+                    : isDone
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: isCurrent
+                    ? AppColors.heading
+                    : isDone
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
+              ),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+}
+
+Future<T?> showAgriFormSheet<T>(
+  BuildContext context, {
+  required String title,
+  String? subtitle,
+  required Widget Function(BuildContext sheetContext) builder,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    barrierColor: AppColors.heading.withValues(alpha: 0.34),
+    backgroundColor: Colors.transparent,
+    builder: (sheetCtx) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetCtx).bottom),
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+            child: Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.9,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.92),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                border: Border(
+                  top: BorderSide(color: Colors.white.withValues(alpha: 0.9), width: 1.5),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.heading.withValues(alpha: 0.14),
+                    blurRadius: 28,
+                    offset: const Offset(0, -6),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Colors.white.withValues(alpha: 0.85),
+                          AppColors.primarySoft.withValues(alpha: 0.32),
+                        ],
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(height: 10),
+                        Container(
+                          width: 44,
+                          height: 4.5,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.25),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 14, 14, 12),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      title,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.heading,
+                                      ),
+                                    ),
+                                    if (subtitle != null && subtitle.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        subtitle,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: () => Navigator.of(sheetCtx).pop(),
+                                icon: const Icon(
+                                  Icons.close_rounded,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Flexible(
+                    child: Container(
+                      color: AppColors.surface.withValues(alpha: 0.96),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                        child: builder(sheetCtx),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Future<void> showAgriImageLightbox(
+  BuildContext context, {
+  required String urlOrPath,
+  String? title,
+  String? subtitle,
+  String? badge,
+}) {
+  final resolved = AppConfig.resolveAssetUrl(urlOrPath);
+  if (resolved.isEmpty) return Future.value();
+
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Tutup pratinjau gambar',
+    barrierColor: Colors.transparent,
+    transitionDuration: const Duration(milliseconds: 220),
+    pageBuilder: (dialogCtx, _, _) {
+      return Material(
+        color: Colors.transparent,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            GestureDetector(
+              onTap: () => Navigator.of(dialogCtx).pop(),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: Container(
+                  color: AppColors.heading.withValues(alpha: 0.72),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+                child: Column(
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (badge != null && badge.isNotEmpty)
+                                Container(
+                                  margin: const EdgeInsets.only(bottom: 6),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
+                                  ),
+                                  child: Text(
+                                    badge,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              if (title != null && title.isNotEmpty)
+                                Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              if (subtitle != null && subtitle.isNotEmpty)
+                                Text(
+                                  subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                    fontSize: 12,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        ElevatedButton.icon(
+                          onPressed: () => Navigator.of(dialogCtx).pop(),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white.withValues(alpha: 0.92),
+                            foregroundColor: AppColors.heading,
+                            elevation: 6,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                          ),
+                          icon: const Icon(Icons.close_rounded, size: 17),
+                          label: const Text(
+                            'Tutup',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Expanded(
+                      child: Center(
+                        child: InteractiveViewer(
+                          minScale: 1,
+                          maxScale: 4,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(22),
+                            child: Image.network(
+                              resolved,
+                              fit: BoxFit.contain,
+                              loadingBuilder: (_, child, progress) {
+                                if (progress == null) return child;
+                                return const SizedBox(
+                                  width: 48,
+                                  height: 48,
+                                  child: CircularProgressIndicator(color: Colors.white),
+                                );
+                              },
+                              errorBuilder: (_, _, _) => Container(
+                                padding: const EdgeInsets.all(24),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: const Icon(Icons.broken_image_outlined, color: Colors.white, size: 42),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+    transitionBuilder: (_, animation, _, child) {
+      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
