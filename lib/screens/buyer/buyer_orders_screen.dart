@@ -140,9 +140,8 @@ class _BuyerOrdersScreenState extends State<BuyerOrdersScreen> {
             ] else if (filtered.isEmpty)
               const AgriEmptyState(
                 icon: Icons.shopping_bag_outlined,
-                title: 'Belum ada pesanan pada kategori ini',
-                description:
-                    'Jelajahi katalog tanaman greenhouse di Marketplace dan pilih titik temu COD area Telkom University.',
+                title: 'Belum ada pesanan',
+                description: 'Pilih tanaman di Marketplace untuk mulai pesan COD.',
               )
             else
               ...filtered.map((order) {

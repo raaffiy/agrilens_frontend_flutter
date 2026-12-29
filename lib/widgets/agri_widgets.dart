@@ -367,6 +367,53 @@ class AgriStatusBadge extends StatelessWidget {
   }
 }
 
+/// Compact scannable point row (icon + short text) replacing dense paragraphs.
+class AgriPointItem extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final AgriTone tone;
+  final Color? textColor;
+
+  const AgriPointItem({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.tone = AgriTone.green,
+    this.textColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg, _) = toneColors(tone);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(icon, size: 14, color: fg),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: textColor ?? AppColors.heading,
+              height: 1.35,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class AgriStatCard extends StatelessWidget {
   final String label;
   final String value;

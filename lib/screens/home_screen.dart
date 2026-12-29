@@ -66,36 +66,49 @@ class HomeScreen extends StatelessWidget {
           children: [
             // Hero Card
             AgriCard(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const AgriStatusBadge(
-                    label: 'Beroperasi di kawasan Telkom University & sekitarnya',
+                    label: 'Telkom University & Sekitarnya',
                     tone: AgriTone.green,
                     icon: Icons.location_on_outlined,
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   RichText(
                     text: const TextSpan(
                       style: TextStyle(
-                        fontSize: 23,
+                        fontSize: 22,
                         height: 1.25,
                         fontWeight: FontWeight.w700,
                         color: AppColors.heading,
                       ),
                       children: [
-                        TextSpan(text: 'Kelola Greenhouse Cerdas, Diagnosa Tanaman, hingga Panen ke '),
-                        TextSpan(text: 'Marketplace', style: TextStyle(color: AppColors.primary)),
+                        TextSpan(text: 'Greenhouse Cerdas, AI Camera & '),
+                        TextSpan(text: 'Pasar COD', style: TextStyle(color: AppColors.primary)),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Platform terpadu untuk memantau pertumbuhan & lingkungan greenhouse secara terstruktur (siap IoT), menganalisis kesehatan tanaman dengan AI Camera, dan menyalurkan hasil budidaya langsung melalui titik temu COD area Telkom University.',
-                    style: TextStyle(fontSize: 13, height: 1.55, color: AppColors.textSecondary),
+                  const SizedBox(height: 12),
+                  const AgriPointItem(
+                    icon: Icons.sensors_outlined,
+                    text: 'Pantau tumbuh tanaman & lingkungan (siap IoT)',
+                    tone: AgriTone.green,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 7),
+                  const AgriPointItem(
+                    icon: Icons.biotech_outlined,
+                    text: 'Diagnosa daun & rekomendasi tanah dengan AI',
+                    tone: AgriTone.teal,
+                  ),
+                  const SizedBox(height: 7),
+                  const AgriPointItem(
+                    icon: Icons.storefront_outlined,
+                    text: 'Penjualan hasil panen COD area kampus',
+                    tone: AgriTone.sky,
+                  ),
+                  const SizedBox(height: 14),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(16),
                     child: Stack(
@@ -187,39 +200,39 @@ class HomeScreen extends StatelessWidget {
 
             // 3 Pillars
             const Text(
-              'Fitur Utama Ekosistem',
+              'Fitur Utama',
               style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: AppColors.heading),
             ),
             const SizedBox(height: 10),
             _FeatureTile(
               icon: Icons.park_outlined,
               tone: AgriTone.green,
-              title: 'Greenhouse Management System',
-              desc: 'Catat pertumbuhan tanaman, pantau suhu/kelembapan/pH (manual & siap sensor IoT), kelola jadwal perawatan, dan catat panen.',
+              title: 'Greenhouse Management',
+              desc: 'Pertumbuhan, lingkungan siap-IoT, perawatan & panen.',
               onTap: () => app.setNavIndex(4),
             ),
             const SizedBox(height: 10),
             _FeatureTile(
               icon: Icons.biotech_outlined,
               tone: AgriTone.teal,
-              title: 'AI Camera & Analisis Tanah',
-              desc: 'Identifikasi tanaman, gejala penyakit & nutrisi lewat kamera/foto, serta rekomendasi tanaman dari input manual karakteristik tanah.',
+              title: 'AI Camera & Media Tanah',
+              desc: 'Cek penyakit daun & rekomendasi tanah manual.',
               onTap: () => app.setNavIndex(2),
             ),
             const SizedBox(height: 10),
             _FeatureTile(
               icon: Icons.location_on_outlined,
               tone: AgriTone.sky,
-              title: 'Plant Marketplace Kawasan Telkom Univ',
-              desc: 'Publikasikan hasil panen greenhouse ke katalog toko. Buyer memilih titik temu COD sekitar Telkom University & Podomoro Park.',
+              title: 'Marketplace Telkom Univ',
+              desc: 'Katalog kebun & COD di 5 titik temu kampus.',
               onTap: () => app.setNavIndex(1),
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
 
             // Latar Belakang
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
                 color: AppColors.primarySoft.withValues(alpha: 0.45),
                 borderRadius: BorderRadius.circular(18),
@@ -228,23 +241,31 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const AgriStatusBadge(label: 'Tentang Platform', tone: AgriTone.green),
+                  const AgriStatusBadge(label: 'Tentang AgriLens', tone: AgriTone.green),
                   const SizedBox(height: 10),
-                  const Text(
-                    'Latar Belakang AgriLens',
-                    style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: AppColors.heading),
+                  const AgriPointItem(
+                    icon: Icons.fact_check_outlined,
+                    text: 'Pencatatan budidaya greenhouse rapi & terstruktur',
+                    tone: AgriTone.green,
                   ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'AgriLens lahir untuk menghadirkan sistem monitoring budidaya greenhouse yang rapi, edukatif, dan terhubung langsung dengan pasar lokal di kawasan Telkom University.',
-                    style: TextStyle(fontSize: 12.5, height: 1.5, color: AppColors.textSecondary),
+                  const SizedBox(height: 7),
+                  const AgriPointItem(
+                    icon: Icons.health_and_safety_outlined,
+                    text: 'Deteksi dini penyakit & nutrisi lewat AI Camera',
+                    tone: AgriTone.teal,
+                  ),
+                  const SizedBox(height: 7),
+                  const AgriPointItem(
+                    icon: Icons.handshake_outlined,
+                    text: 'Terhubung langsung ke pasar COD sekitar kampus',
+                    tone: AgriTone.sky,
                   ),
                   const SizedBox(height: 12),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(14),
                     child: Image.asset(
                       'assets/images/latarbelakang2.jpeg',
-                      height: 155,
+                      height: 145,
                       width: double.infinity,
                       fit: BoxFit.cover,
                     ),
@@ -319,12 +340,12 @@ class HomeScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Modul, Berita & Forum Diskusi',
+                          'Modul, Berita & Forum',
                           style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
                         ),
-                        SizedBox(height: 4),
+                        SizedBox(height: 3),
                         Text(
-                          'Pelajari teknik budidaya greenhouse atau tanyakan langsung di komunitas.',
+                          'Panduan budidaya & diskusi komunitas.',
                           style: TextStyle(color: Color(0xFFDCEBDD), fontSize: 12),
                         ),
                       ],
@@ -339,7 +360,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 14),
             const Center(
               child: Text(
-                'Beroperasi di kawasan Telkom University & Podomoro Park\n© AgriLens — Modern Natural Agritech',
+                'Kawasan Telkom University & Podomoro Park • © AgriLens',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.45),
               ),

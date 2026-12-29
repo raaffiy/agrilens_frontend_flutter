@@ -390,9 +390,11 @@ class _AuthScreenState extends State<AuthScreen> {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: AppColors.skyBorder),
                         ),
-                        child: const Text(
-                          'Pengajuan akun Seller akan diperiksa oleh Admin terlebih dahulu sebelum akses dashboard Seller & toko Marketplace dibuka.',
-                          style: TextStyle(fontSize: 11.5, color: AppColors.skyText, height: 1.4),
+                        child: const AgriPointItem(
+                          icon: Icons.verified_user_outlined,
+                          text: 'Perlu persetujuan Admin sebelum akses Seller & toko aktif.',
+                          tone: AgriTone.sky,
+                          textColor: AppColors.skyText,
                         ),
                       ),
                     TextField(

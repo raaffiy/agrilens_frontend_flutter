@@ -64,7 +64,7 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
     showAgriFormSheet(
       context,
       title: 'Buat Pertanyaan Forum',
-      subtitle: 'Tanyakan permasalahan budidaya Anda kepada tim dan komunitas AgriLens',
+      subtitle: 'Tanyakan kendala budidaya ke tim & komunitas',
       builder: (sheetCtx) => StatefulBuilder(
         builder: (_, setModalState) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -281,8 +281,8 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
             ? [
                 const AgriEmptyState(
                   icon: Icons.newspaper_outlined,
-                  title: 'Belum ada berita pertanian',
-                  description: 'Informasi terbaru seputar agritech dan pasar akan muncul di sini.',
+                  title: 'Belum ada berita',
+                  description: 'Berita agritech & pasar akan tampil di sini.',
                 ),
               ]
             : _news.map((item) {
@@ -379,7 +379,7 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
             const AgriEmptyState(
               icon: Icons.forum_outlined,
               title: 'Belum ada topik diskusi',
-              description: 'Ajukan pertanyaan pertama mengenai budidaya atau permasalahan tanaman Anda.',
+              description: 'Kirim pertanyaan pertama seputar budidaya tanaman.',
             )
           else
             ...filtered.map((item) {

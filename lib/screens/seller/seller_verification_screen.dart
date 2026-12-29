@@ -144,17 +144,16 @@ class _SellerVerificationScreenState extends State<SellerVerificationScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    isRejected
-                        ? 'Pengajuan Akun Seller Perlu Diperbaiki'
-                        : 'Pengajuan Akun Seller Sedang Diperiksa',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.heading),
+                    isRejected ? 'Perbaiki Data Pengajuan' : 'Pengajuan Sedang Diperiksa',
+                    style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: AppColors.heading),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    isRejected
-                        ? 'Silakan tinjau alasan penolakan dari Admin di bawah, perbaiki data toko Anda, lalu kirim ulang pengajuan.'
-                        : 'Akun Seller Anda saat ini belum dapat mengakses fitur pengelolaan greenhouse maupun Marketplace sebelum disetujui oleh Admin.',
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.5),
+                  const SizedBox(height: 8),
+                  AgriPointItem(
+                    icon: isRejected ? Icons.edit_note_rounded : Icons.lock_clock_outlined,
+                    tone: isRejected ? AgriTone.rose : AgriTone.amber,
+                    text: isRejected
+                        ? 'Tinjau alasan penolakan lalu kirim ulang pengajuan.'
+                        : 'Fitur greenhouse & Marketplace aktif setelah disetujui Admin.',
                   ),
                   if (isRejected && (profile?['rejection_reason']?.toString() ?? '').isNotEmpty) ...[
                     const SizedBox(height: 12),

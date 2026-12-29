@@ -284,13 +284,20 @@ class _LensAiScreenState extends State<LensAiScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Diagnosa Tanaman & Rekomendasi Media',
+                  'Diagnosa Tanaman & Media',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.heading),
                 ),
+                const SizedBox(height: 8),
+                const AgriPointItem(
+                  icon: Icons.camera_alt_outlined,
+                  text: 'Foto daun/tanaman untuk cek penyakit & nutrisi',
+                  tone: AgriTone.green,
+                ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Gunakan kamera atau unggah foto untuk memeriksa kondisi daun, penyakit, dan nutrisi. Gunakan form input manual untuk rekomendasi tanaman berdasarkan karakteristik tanah.',
-                  style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.45),
+                const AgriPointItem(
+                  icon: Icons.tune_rounded,
+                  text: 'Input manual tanah untuk rekomendasi tanaman',
+                  tone: AgriTone.sky,
                 ),
                 const SizedBox(height: 12),
                 AgriFilterChips<String>(
@@ -482,16 +489,21 @@ class _LensAiScreenState extends State<LensAiScreen> {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.skyBorder),
           ),
-          child: const Row(
+          child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.science_outlined, color: AppColors.skyText, size: 20),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Rekomendasi tanaman dihitung dari data pengukuran manual (pH, tekstur, kelembapan, drainase, cahaya). Foto kondisi tanah bersifat opsional untuk dokumentasi riwayat.',
-                  style: TextStyle(fontSize: 12, color: AppColors.skyText, height: 1.45),
-                ),
+              AgriPointItem(
+                icon: Icons.science_outlined,
+                text: 'Berdasarkan input manual (pH, tekstur, lembap, drainase, cahaya)',
+                tone: AgriTone.sky,
+                textColor: AppColors.skyText,
+              ),
+              SizedBox(height: 6),
+              AgriPointItem(
+                icon: Icons.photo_camera_outlined,
+                text: 'Foto tanah bersifat opsional untuk dokumentasi',
+                tone: AgriTone.sky,
+                textColor: AppColors.skyText,
               ),
             ],
           ),

@@ -137,9 +137,8 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
           child: Center(
             child: AgriEmptyState(
               icon: Icons.shopping_cart_outlined,
-              title: 'Keranjang & Checkout Khusus Buyer',
-              description:
-                  'Akun Seller dan Admin tidak diperbolehkan melakukan pembelian atau checkout produk di Marketplace.',
+              title: 'Khusus Akun Buyer',
+              description: 'Seller & Admin tidak dapat melakukan pembelian.',
               action: ElevatedButton(
                 onPressed: () => Navigator.of(context).pop(),
                 child: const Text('Kembali'),
@@ -159,9 +158,8 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
           child: Center(
             child: AgriEmptyState(
               icon: Icons.shopping_bag_outlined,
-              title: 'Keranjang Belanja Kosong',
-              description:
-                  'Jelajahi katalog tanaman sehat dari berbagai greenhouse dan pilih titik temu COD di kawasan Telkom University.',
+              title: 'Keranjang Kosong',
+              description: 'Pilih tanaman di Marketplace & tentukan titik COD.',
               action: ElevatedButton(
                 onPressed: () => Navigator.of(context).pop(),
                 child: const Text('Lihat Katalog Tanaman'),
@@ -190,9 +188,10 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
         children: [
-          const Text(
-            'Pilih titik pertemuan langsung di kawasan Telkom University & Podomoro Park untuk serah terima tanaman dan pembayaran tunai (COD).',
-            style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.45),
+          const AgriPointItem(
+            icon: Icons.handshake_outlined,
+            text: 'Serah terima & bayar tunai (COD) di titik pilihan',
+            tone: AgriTone.green,
           ),
           const SizedBox(height: 12),
 
@@ -337,7 +336,7 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                       children: [
                         const Expanded(
                           child: Text(
-                            'Anda perlu login terlebih dahulu agar pesanan COD tercatat di akun Anda.',
+                            'Login terlebih dahulu agar pesanan COD tercatat.',
                             style: TextStyle(fontSize: 12, color: AppColors.amberText),
                           ),
                         ),

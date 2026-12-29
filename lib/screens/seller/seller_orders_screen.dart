@@ -99,7 +99,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
               const AgriEmptyState(
                 icon: Icons.assignment_outlined,
                 title: 'Belum ada pesanan masuk',
-                description: 'Pesanan pembeli pada lokasi COD yang dipilih akan muncul di sini.',
+                description: 'Pesanan COD pada lokasi pilihan akan tampil di sini.',
               )
             else
               ..._orders.map((order) {

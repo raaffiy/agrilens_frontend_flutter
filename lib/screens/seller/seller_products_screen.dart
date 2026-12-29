@@ -261,8 +261,8 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
                     children: [
                       AgriEmptyState(
                         icon: Icons.inventory_2_outlined,
-                        title: 'Belum ada produk di etalase toko',
-                        description: 'Tambahkan tanaman siap jual atau publikasikan batch panen dari Greenhouse.',
+                        title: 'Belum ada produk di etalase',
+                        description: 'Tambah tanaman siap jual atau hasil panen.',
                         action: ElevatedButton.icon(
                           onPressed: () => _openForm(),
                           icon: const Icon(Icons.add_rounded),

@@ -197,8 +197,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Pilih produk atau telusuri toko Seller, tentukan titik temu COD di sekitar Telkom University.',
-                    style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.45),
+                    'Jelajahi produk atau toko • 5 titik COD area kampus',
+                    style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
                   ),
                   const SizedBox(height: 12),
                   SingleChildScrollView(
@@ -337,10 +337,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   final sid = (s['id'] as num?)?.toInt() ?? 0;
                   final expanded = _expandedSellerId == sid;
                   final sellerProducts = _sellerProductsFor(sid);
-                  final gates = (s['supported_gates'] as List?)
-                          ?.map((g) => AppConfig.getGateMeta(g.toString()).label)
-                          .join(', ') ??
-                      'Semua Titik COD';
+                  final gateCount = (s['supported_gates'] as List?)?.length ?? AppConfig.gateOptions.length;
 
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
@@ -409,13 +406,19 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                       style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
                                     ),
                                   const SizedBox(height: 4),
-                                  Text(
-                                    'Lokasi COD: $gates',
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.primary,
-                                    ),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.location_on_outlined, size: 13, color: AppColors.primary),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '$gateCount Titik COD Telkom Univ',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),

@@ -109,7 +109,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
     showAgriFormSheet(
       context,
       title: editing != null ? 'Edit Unit Greenhouse' : 'Tambah Unit Greenhouse',
-      subtitle: 'Atur gambar unit (persiapan live streaming), lokasi, serta suhu & pH optimal',
+      subtitle: 'Foto unit (siap live), lokasi & target optimal',
       builder: (sheetCtx) => StatefulBuilder(
         builder: (_, setModalState) {
           Future<void> pickGreenhouseImage(ImageSource source) async {
@@ -141,7 +141,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
               ),
               const SizedBox(height: 3),
               const Text(
-                'Wajib diunggah sebagai tampilan kondisi unit & persiapan fitur live streaming (JPG/PNG/WEBP, maks. 5 MB).',
+                'Wajib untuk preview unit & persiapan live stream (JPG/PNG/WEBP, maks. 5 MB).',
                 style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.35),
               ),
               const SizedBox(height: 8),
@@ -1017,7 +1017,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                       AgriEmptyState(
                         icon: Icons.park_outlined,
                         title: 'Belum ada unit greenhouse',
-                        description: 'Tambahkan greenhouse pertama Anda untuk mulai mencatat tanaman & kondisi lingkungan.',
+                        description: 'Buat unit pertama untuk mulai memantau kebun.',
                         action: ElevatedButton.icon(
                           onPressed: () => _openGreenhouseForm(),
                           icon: const Icon(Icons.add_rounded),
@@ -1285,7 +1285,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
           const AgriEmptyState(
             icon: Icons.eco_outlined,
             title: 'Belum ada batch tanaman',
-            description: 'Tambahkan tanaman di greenhouse ini untuk memantau pertumbuhan hingga panen.',
+            description: 'Tambahkan tanaman untuk pantau tumbuh hingga panen.',
           )
         else
           ...plants.map((p) {
@@ -1465,7 +1465,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
           const AgriEmptyState(
             icon: Icons.sensors_off_outlined,
             title: 'Belum ada log lingkungan',
-            description: 'Isi form di atas untuk mencatat kondisi suhu, kelembapan, dan pH.',
+            description: 'Catat suhu, kelembapan & pH pada form di atas.',
           )
         else
           ...envLogs.map((log) => Padding(
