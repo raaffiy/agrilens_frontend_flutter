@@ -32,13 +32,19 @@ class HomeScreen extends StatelessWidget {
               child: const Icon(Icons.eco_rounded, color: Colors.white, size: 20),
             ),
             const SizedBox(width: 10),
-            RichText(
-              text: const TextSpan(
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.heading),
-                children: [
-                  TextSpan(text: 'Agri'),
-                  TextSpan(text: 'Lens', style: TextStyle(color: AppColors.primary)),
-                ],
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: RichText(
+                  text: const TextSpan(
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.heading),
+                    children: [
+                      TextSpan(text: 'Agri'),
+                      TextSpan(text: 'Lens', style: TextStyle(color: AppColors.primary)),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
@@ -49,10 +55,16 @@ class HomeScreen extends StatelessWidget {
             child: InkWell(
               onTap: () => app.setNavIndex(4),
               borderRadius: BorderRadius.circular(999),
-              child: AgriStatusBadge(
-                label: app.isLoggedIn ? (app.user?['nama']?.toString() ?? 'Akun') : 'Masuk',
-                tone: app.isLoggedIn ? AgriTone.green : AgriTone.slate,
-                icon: app.isLoggedIn ? Icons.verified_user_outlined : Icons.login_rounded,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: (MediaQuery.sizeOf(context).width * 0.40).clamp(108.0, 160.0),
+                ),
+                child: AgriStatusBadge(
+                  label: app.isLoggedIn ? (app.user?['nama']?.toString() ?? 'Akun') : 'Masuk',
+                  tone: app.isLoggedIn ? AgriTone.green : AgriTone.slate,
+                  icon: app.isLoggedIn ? Icons.verified_user_outlined : Icons.login_rounded,
+                  maxLines: 1,
+                ),
               ),
             ),
           ),
@@ -71,7 +83,7 @@ class HomeScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const AgriStatusBadge(
-                    label: 'Telkom University & Sekitarnya',
+                    label: 'Telkom University',
                     tone: AgriTone.green,
                     icon: Icons.location_on_outlined,
                   ),
@@ -79,34 +91,48 @@ class HomeScreen extends StatelessWidget {
                   RichText(
                     text: const TextSpan(
                       style: TextStyle(
-                        fontSize: 22,
+                        fontSize: 21,
                         height: 1.25,
                         fontWeight: FontWeight.w700,
                         color: AppColors.heading,
                       ),
                       children: [
-                        TextSpan(text: 'Greenhouse Cerdas, AI Camera & '),
+                        TextSpan(text: 'Greenhouse, AI Camera & '),
                         TextSpan(text: 'Pasar COD', style: TextStyle(color: AppColors.primary)),
                       ],
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const AgriPointItem(
-                    icon: Icons.sensors_outlined,
-                    text: 'Pantau tumbuh tanaman & lingkungan (siap IoT)',
-                    tone: AgriTone.green,
-                  ),
-                  const SizedBox(height: 7),
-                  const AgriPointItem(
-                    icon: Icons.biotech_outlined,
-                    text: 'Diagnosa daun & rekomendasi tanah dengan AI',
-                    tone: AgriTone.teal,
-                  ),
-                  const SizedBox(height: 7),
-                  const AgriPointItem(
-                    icon: Icons.storefront_outlined,
-                    text: 'Penjualan hasil panen COD area kampus',
-                    tone: AgriTone.sky,
+                  const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: AgriMiniFeatureTile(
+                          icon: Icons.sensors_outlined,
+                          title: 'Siap IoT',
+                          subtitle: 'Pantau IoT',
+                          tone: AgriTone.green,
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: AgriMiniFeatureTile(
+                          icon: Icons.biotech_outlined,
+                          title: 'AI Camera',
+                          subtitle: 'Cek daun',
+                          tone: AgriTone.teal,
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: AgriMiniFeatureTile(
+                          icon: Icons.storefront_outlined,
+                          title: 'COD Kampus',
+                          subtitle: 'Pasar kampus',
+                          tone: AgriTone.sky,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 14),
                   ClipRRect(
@@ -146,11 +172,11 @@ class HomeScreen extends StatelessWidget {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Monitoring Siap-IoT & COD Telkom Univ',
+                                        'Siap-IoT & COD Kampus',
                                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.heading),
                                       ),
                                       Text(
-                                        'Terintegrasi dari kebun hingga pembeli',
+                                        'Dari kebun hingga pembeli',
                                         style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
                                       ),
                                     ],
@@ -169,16 +195,28 @@ class HomeScreen extends StatelessWidget {
                       Expanded(
                         child: ElevatedButton.icon(
                           onPressed: () => app.setNavIndex(4),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                          ),
                           icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                          label: Text(app.isLoggedIn ? 'Workspace' : 'Mulai Sekarang'),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(app.isLoggedIn ? 'Workspace' : 'Mulai Sekarang'),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: () => app.setNavIndex(2),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                          ),
                           icon: const Icon(Icons.camera_alt_outlined, size: 18, color: AppColors.primary),
-                          label: const Text('AI Camera'),
+                          label: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('AI Camera'),
+                          ),
                         ),
                       ),
                     ],
@@ -189,7 +227,7 @@ class HomeScreen extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => app.setNavIndex(1),
                       icon: const Icon(Icons.storefront_outlined, size: 18, color: AppColors.primary),
-                      label: const Text('Jelajahi Plant Marketplace'),
+                      label: const Text('Buka Marketplace'),
                     ),
                   ),
                 ],
@@ -207,30 +245,30 @@ class HomeScreen extends StatelessWidget {
             _FeatureTile(
               icon: Icons.park_outlined,
               tone: AgriTone.green,
-              title: 'Greenhouse Management',
-              desc: 'Pertumbuhan, lingkungan siap-IoT, perawatan & panen.',
+              title: 'Greenhouse',
+              desc: 'Pantau tumbuh, sensor & panen.',
               onTap: () => app.setNavIndex(4),
             ),
             const SizedBox(height: 10),
             _FeatureTile(
               icon: Icons.biotech_outlined,
               tone: AgriTone.teal,
-              title: 'AI Camera & Media Tanah',
-              desc: 'Cek penyakit daun & rekomendasi tanah manual.',
+              title: 'AI Camera & Tanah',
+              desc: 'Cek daun & rekomendasi tanam.',
               onTap: () => app.setNavIndex(2),
             ),
             const SizedBox(height: 10),
             _FeatureTile(
               icon: Icons.location_on_outlined,
               tone: AgriTone.sky,
-              title: 'Marketplace Telkom Univ',
-              desc: 'Katalog kebun & COD di 5 titik temu kampus.',
+              title: 'Pasar COD Kampus',
+              desc: 'Katalog kebun & 5 titik COD.',
               onTap: () => app.setNavIndex(1),
             ),
 
             const SizedBox(height: 16),
 
-            // Latar Belakang
+            // Tentang AgriLens (Visual Card without bullet list)
             Container(
               padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
@@ -242,23 +280,20 @@ class HomeScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const AgriStatusBadge(label: 'Tentang AgriLens', tone: AgriTone.green),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Budidaya greenhouse hingga COD sekitar Telkom Univ.',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.heading, height: 1.35),
+                  ),
                   const SizedBox(height: 10),
-                  const AgriPointItem(
-                    icon: Icons.fact_check_outlined,
-                    text: 'Pencatatan budidaya greenhouse rapi & terstruktur',
-                    tone: AgriTone.green,
-                  ),
-                  const SizedBox(height: 7),
-                  const AgriPointItem(
-                    icon: Icons.health_and_safety_outlined,
-                    text: 'Deteksi dini penyakit & nutrisi lewat AI Camera',
-                    tone: AgriTone.teal,
-                  ),
-                  const SizedBox(height: 7),
-                  const AgriPointItem(
-                    icon: Icons.handshake_outlined,
-                    text: 'Terhubung langsung ke pasar COD sekitar kampus',
-                    tone: AgriTone.sky,
+                  const Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      AgriStatusBadge(label: 'Budidaya Rapi', tone: AgriTone.green, icon: Icons.fact_check_outlined),
+                      AgriStatusBadge(label: 'Deteksi AI', tone: AgriTone.teal, icon: Icons.health_and_safety_outlined),
+                      AgriStatusBadge(label: 'COD Kampus', tone: AgriTone.sky, icon: Icons.handshake_outlined),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   ClipRRect(
@@ -281,50 +316,46 @@ class HomeScreen extends StatelessWidget {
               style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: AppColors.heading),
             ),
             const SizedBox(height: 10),
-            const IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _BenefitCard(
-                      icon: Icons.menu_book_outlined,
-                      title: 'Edukasi Terarah',
-                      desc: 'Modul tanam, pupuk & jadwal perawatan otomatis.',
-                    ),
+            const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _BenefitCard(
+                    icon: Icons.menu_book_outlined,
+                    title: 'Edukasi',
+                    desc: 'Modul & jadwal rawat.',
                   ),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: _BenefitCard(
-                      icon: Icons.sensors_outlined,
-                      title: 'Data Siap IoT',
-                      desc: 'Catat suhu, kelembapan & pH siap integrasi sensor.',
-                    ),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: _BenefitCard(
+                    icon: Icons.sensors_outlined,
+                    title: 'Siap IoT',
+                    desc: 'Pantau suhu & pH.',
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
-            const IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _BenefitCard(
-                      icon: Icons.verified_user_outlined,
-                      title: 'COD Aman Telkom',
-                      desc: '5 titik temu sekitar Telkom Univ & Podomoro Park.',
-                    ),
+            const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _BenefitCard(
+                    icon: Icons.verified_user_outlined,
+                    title: 'COD Aman',
+                    desc: '5 titik temu kampus.',
                   ),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: _BenefitCard(
-                      icon: Icons.trending_up_rounded,
-                      title: 'Panen ke Katalog',
-                      desc: 'Riwayat panen terhubung ke stok marketplace.',
-                    ),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: _BenefitCard(
+                    icon: Icons.trending_up_rounded,
+                    title: 'Siap Jual',
+                    desc: 'Panen langsung ke pasar.',
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
 
             const SizedBox(height: 14),
@@ -340,12 +371,12 @@ class HomeScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Modul, Berita & Forum',
+                          'Edukasi & Forum',
                           style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
                         ),
                         SizedBox(height: 3),
                         Text(
-                          'Panduan budidaya & diskusi komunitas.',
+                          'Panduan tanam & diskusi.',
                           style: TextStyle(color: Color(0xFFDCEBDD), fontSize: 12),
                         ),
                       ],
@@ -360,7 +391,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 14),
             const Center(
               child: Text(
-                'Kawasan Telkom University & Podomoro Park • © AgriLens',
+                'Telkom Univ & Podomoro Park • AgriLens',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.45),
               ),

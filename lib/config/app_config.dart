@@ -44,31 +44,31 @@ class AppConfig {
       code: 'gate_1',
       label: 'Gate 1 Telkom University',
       title: 'Gate 1 Telkom University',
-      description: 'Titik temu COD di area Gerbang 1 Telkom University.',
+      description: 'Area Gerbang 1 Telkom Univ',
     ),
     CodLocation(
       code: 'gate_2',
       label: 'Gate 2 Telkom University',
       title: 'Gate 2 Telkom University',
-      description: 'Titik temu COD di area Gerbang 2 Telkom University.',
+      description: 'Area Gerbang 2 Telkom Univ',
     ),
     CodLocation(
       code: 'gate_3',
       label: 'Gate 3 Telkom University',
       title: 'Gate 3 Telkom University',
-      description: 'Titik temu COD di area Gerbang 3 Telkom University.',
+      description: 'Area Gerbang 3 Telkom Univ',
     ),
     CodLocation(
       code: 'indomaret_podomoro',
       label: 'Indomaret Fresh Podomoro Park',
       title: 'Indomaret Fresh Podomoro Park',
-      description: 'Titik temu COD langsung di area Indomaret Fresh Podomoro Park.',
+      description: 'Area Indomaret Fresh Podomoro',
     ),
     CodLocation(
       code: 'alfamidi_podomoro',
       label: 'Alfamidi Super Podomoro Park',
       title: 'Alfamidi Super Podomoro Park',
-      description: 'Titik temu COD langsung di area Alfamidi Super Podomoro Park.',
+      description: 'Area Alfamidi Super Podomoro',
     ),
   ];
 
@@ -85,11 +85,11 @@ class AppConfig {
   }
 
   static const Map<String, OrderStatusMeta> orderStatusMeta = {
-    'pending': OrderStatusMeta(label: 'Menunggu Konfirmasi', tone: AgriTone.amber, step: 1),
-    'confirmed': OrderStatusMeta(label: 'Dikonfirmasi Seller', tone: AgriTone.sky, step: 2),
-    'preparing': OrderStatusMeta(label: 'Sedang Disiapkan', tone: AgriTone.indigo, step: 3),
-    'ready_at_gate': OrderStatusMeta(label: 'Siap di Lokasi Gate', tone: AgriTone.green, step: 4),
-    'completed': OrderStatusMeta(label: 'Selesai (COD Lunas)', tone: AgriTone.green, step: 5),
+    'pending': OrderStatusMeta(label: 'Menunggu', tone: AgriTone.amber, step: 1),
+    'confirmed': OrderStatusMeta(label: 'Dikonfirmasi', tone: AgriTone.sky, step: 2),
+    'preparing': OrderStatusMeta(label: 'Disiapkan', tone: AgriTone.indigo, step: 3),
+    'ready_at_gate': OrderStatusMeta(label: 'Siap di Gate', tone: AgriTone.green, step: 4),
+    'completed': OrderStatusMeta(label: 'Selesai COD', tone: AgriTone.green, step: 5),
     'cancelled': OrderStatusMeta(label: 'Dibatalkan', tone: AgriTone.rose, step: 0),
   };
 
@@ -137,11 +137,23 @@ class AppConfig {
   static String? getYouTubeVideoId(String? url) {
     if (url == null || url.isEmpty) return null;
     try {
-      if (url.contains('youtu.be/')) {
-        return url.split('youtu.be/')[1].split('?').first.split('&').first;
+      final clean = url.trim();
+      if (clean.contains('youtu.be/')) {
+        final raw = clean.split('youtu.be/')[1].split('?').first.split('&').first.split('/').first;
+        return raw.isEmpty ? null : raw;
       }
-      if (url.contains('youtube.com/watch')) {
-        return Uri.parse(url).queryParameters['v'];
+      final uri = Uri.tryParse(clean);
+      if (uri == null) return null;
+      if (clean.contains('youtube.com/watch')) {
+        final v = uri.queryParameters['v'];
+        return (v != null && v.isNotEmpty) ? v : null;
+      }
+      if (clean.contains('youtube.com/shorts/') || clean.contains('youtube.com/embed/')) {
+        final segments = uri.pathSegments;
+        final idx = segments.indexWhere((s) => s == 'shorts' || s == 'embed');
+        if (idx >= 0 && idx + 1 < segments.length && segments[idx + 1].isNotEmpty) {
+          return segments[idx + 1];
+        }
       }
     } catch (_) {
       return null;

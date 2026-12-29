@@ -36,6 +36,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     }
   }
 
+  Future<void> _openSubScreen(Widget page) async {
+    await Navigator.of(context).push(agriFadeRoute(page));
+    if (mounted) {
+      await _load();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
@@ -61,6 +68,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             AgriCard(
               padding: const EdgeInsets.all(16),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
                     width: 46,
@@ -84,49 +92,49 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           app.user?['email']?.toString() ?? '-',
                           style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                         ),
+                        const SizedBox(height: 6),
+                        const AgriStatusBadge(label: 'ADMIN', tone: AgriTone.green),
                       ],
                     ),
                   ),
-                  const AgriStatusBadge(label: 'ADMIN', tone: AgriTone.green),
                 ],
               ),
             ),
 
             const SizedBox(height: 14),
             const Text(
-              'Menu Pengelolaan Platform',
+              'Menu Admin',
               style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColors.heading),
             ),
             const SizedBox(height: 10),
 
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: _AdminActionCard(
                     icon: Icons.people_outline_rounded,
-                    title: 'Manajemen Pengguna',
-                    sub: '$pendingSellers menunggu verifikasi',
+                    title: 'Kelola Pengguna',
+                    sub: '$pendingSellers pending',
                     tone: AgriTone.amber,
-                    onTap: () => Navigator.of(context).push(agriFadeRoute(const AdminUsersScreen())),
+                    onTap: () => _openSubScreen(const AdminUsersScreen()),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: _AdminActionCard(
                     icon: Icons.library_books_outlined,
-                    title: 'Module, News & Forum',
-                    sub: 'Kelola konten edukasi',
+                    title: 'Konten & Forum',
+                    sub: 'Modul, berita & tanya',
                     tone: AgriTone.sky,
-                    onTap: () => Navigator.of(context).push(agriFadeRoute(const AdminContentScreen())),
+                    onTap: () => _openSubScreen(const AdminContentScreen()),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
             AgriCard(
-              onTap: () => Navigator.of(context).push(
-                agriFadeRoute(const AccountProfileScreen(title: 'Profil Admin')),
-              ),
+              onTap: () => _openSubScreen(const AccountProfileScreen(title: 'Profil Admin')),
               padding: const EdgeInsets.all(14),
               child: const Row(
                 children: [
@@ -134,7 +142,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Profil Admin & Keamanan Akun',
+                      'Profil & Keamanan',
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.heading),
                     ),
                   ),
@@ -145,7 +153,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
             const SizedBox(height: 14),
             const Text(
-              'Overview & Statistik Platform',
+              'Statistik Platform',
               style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColors.heading),
             ),
             const SizedBox(height: 10),
@@ -156,6 +164,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               const AgriSkeletonBox(height: 92),
             ] else ...[
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: AgriStatCard(
@@ -180,6 +189,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ),
               const SizedBox(height: 10),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: AgriStatCard(
@@ -208,15 +218,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Distribusi Akun & Verifikasi Seller',
+                      'Distribusi Akun',
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.heading),
                     ),
                     const SizedBox(height: 12),
-                    _BarRow(label: 'Buyer (Pembeli)', value: (_stats['users_buyer'] as num?)?.toInt() ?? 0, total: (_stats['users_total'] as num?)?.toInt() ?? 1),
-                    _BarRow(label: 'Seller Terverifikasi', value: (_stats['seller_approved_count'] as num?)?.toInt() ?? 0, total: (_stats['users_total'] as num?)?.toInt() ?? 1),
-                    _BarRow(label: 'Seller Menunggu', value: pendingSellers, total: (_stats['users_total'] as num?)?.toInt() ?? 1),
+                    _BarRow(label: 'Buyer', value: (_stats['users_buyer'] as num?)?.toInt() ?? 0, total: (_stats['users_total'] as num?)?.toInt() ?? 1),
+                    _BarRow(label: 'Seller Aktif', value: (_stats['seller_approved_count'] as num?)?.toInt() ?? 0, total: (_stats['users_total'] as num?)?.toInt() ?? 1),
+                    _BarRow(label: 'Seller Pending', value: pendingSellers, total: (_stats['users_total'] as num?)?.toInt() ?? 1),
                     _BarRow(label: 'Seller Ditolak', value: (_stats['seller_rejected_count'] as num?)?.toInt() ?? 0, total: (_stats['users_total'] as num?)?.toInt() ?? 1),
-                    _BarRow(label: 'Administrator', value: (_stats['users_admin'] as num?)?.toInt() ?? 0, total: (_stats['users_total'] as num?)?.toInt() ?? 1),
+                    _BarRow(label: 'Admin', value: (_stats['users_admin'] as num?)?.toInt() ?? 0, total: (_stats['users_total'] as num?)?.toInt() ?? 1),
                   ],
                 ),
               ),
@@ -286,7 +296,10 @@ class _BarRow extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.heading)),
+              Expanded(
+                child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.heading)),
+              ),
+              const SizedBox(width: 8),
               Text('$value', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
             ],
           ),

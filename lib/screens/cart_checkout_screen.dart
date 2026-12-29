@@ -35,13 +35,18 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
   final _phoneCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
   bool _submitting = false;
+  dynamic _lastSyncedUserId;
 
   @override
-  void initState() {
-    super.initState();
-    final user = context.read<AppState>().user;
-    if (user?['phone'] != null) {
-      _phoneCtrl.text = user!['phone'].toString();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final user = context.watch<AppState>().user;
+    final userId = user?['id'];
+    if (userId != _lastSyncedUserId) {
+      _lastSyncedUserId = userId;
+      if (_phoneCtrl.text.trim().isEmpty && user?['phone'] != null) {
+        _phoneCtrl.text = user!['phone'].toString();
+      }
     }
   }
 
@@ -114,6 +119,7 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
           await app.removeFromCart(entry.productId);
         }
       }
+      app.notifyDataChanged();
 
       if (!mounted) return;
       showAgriToast(context, 'Pesanan COD berhasil dibuat! Pantau kesiapan Seller di menu Pesanan Saya.');
@@ -188,9 +194,10 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
         children: [
-          const AgriPointItem(
+          const AgriInfoBanner(
             icon: Icons.handshake_outlined,
-            text: 'Serah terima & bayar tunai (COD) di titik pilihan',
+            title: 'Bayar Tunai (COD)',
+            subtitle: 'Serah terima di titik temu pilihan.',
             tone: AgriTone.green,
           ),
           const SizedBox(height: 12),
@@ -249,11 +256,12 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                       border: Border.all(color: AppColors.border),
                     ),
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         AgriNetworkImage(
                           urlOrPath: entry.product['image']?.toString(),
-                          width: 58,
-                          height: 58,
+                          width: 64,
+                          height: 64,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         const SizedBox(width: 10),
@@ -263,10 +271,9 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                             children: [
                               Text(
                                 entry.product['name']?.toString() ?? '-',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.heading),
                               ),
+                              const SizedBox(height: 2),
                               Text(
                                 '${AppConfig.formatRupiah(entry.price)} / ${entry.product['unit'] ?? 'pot'}',
                                 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.primary),
@@ -275,33 +282,44 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                                 'Stok tersisa: ${entry.stock}',
                                 style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
                               ),
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _QtyButton(
+                                        icon: Icons.remove,
+                                        onTap: () => app.updateCartQty(entry.productId, entry.quantity - 1),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                                        child: Text(
+                                          '${entry.quantity}',
+                                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                                        ),
+                                      ),
+                                      _QtyButton(
+                                        icon: Icons.add,
+                                        onTap: entry.quantity < entry.stock
+                                            ? () => app.updateCartQty(entry.productId, entry.quantity + 1)
+                                            : null,
+                                      ),
+                                    ],
+                                  ),
+                                  IconButton(
+                                    onPressed: () => app.removeFromCart(entry.productId),
+                                    icon: const Icon(Icons.delete_outline_rounded, color: AppColors.roseText, size: 20),
+                                    visualDensity: VisualDensity.compact,
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                    tooltip: 'Hapus item',
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
-                        ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _QtyButton(
-                              icon: Icons.remove,
-                              onTap: () => app.updateCartQty(entry.productId, entry.quantity - 1),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                              child: Text(
-                                '${entry.quantity}',
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
-                              ),
-                            ),
-                            _QtyButton(
-                              icon: Icons.add,
-                              onTap: () => app.updateCartQty(entry.productId, entry.quantity + 1),
-                            ),
-                            IconButton(
-                              onPressed: () => app.removeFromCart(entry.productId),
-                              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.roseText, size: 20),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          ],
                         ),
                       ],
                     ),
@@ -336,7 +354,7 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                       children: [
                         const Expanded(
                           child: Text(
-                            'Login terlebih dahulu agar pesanan COD tercatat.',
+                            'Login dulu untuk checkout COD.',
                             style: TextStyle(fontSize: 12, color: AppColors.amberText),
                           ),
                         ),
@@ -354,7 +372,7 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                   const SizedBox(height: 14),
                 ],
                 const Text(
-                  'Pilih Lokasi Pertemuan COD (Kawasan Telkom University)',
+                  'Lokasi Pertemuan COD',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 8),
@@ -366,7 +384,7 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                       onTap: () => setState(() => _gateCode = g.code),
                       borderRadius: BorderRadius.circular(14),
                       child: Container(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                         decoration: BoxDecoration(
                           color: selected ? AppColors.primarySoft.withValues(alpha: 0.65) : AppColors.background,
                           borderRadius: BorderRadius.circular(14),
@@ -376,27 +394,18 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                           children: [
                             Icon(
                               Icons.location_on_rounded,
-                              size: 20,
+                              size: 19,
                               color: selected ? AppColors.primary : AppColors.textSecondary,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    g.label,
-                                    style: const TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.heading,
-                                    ),
-                                  ),
-                                  Text(
-                                    g.description,
-                                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                                  ),
-                                ],
+                              child: Text(
+                                g.label,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.heading,
+                                ),
                               ),
                             ),
                             if (selected)
@@ -412,7 +421,7 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(
-                    labelText: 'No. HP / WhatsApp Pembeli',
+                    labelText: 'No. HP / WhatsApp',
                     hintText: '0812xxxxxxxx',
                     prefixIcon: Icon(Icons.phone_outlined, size: 19),
                   ),
@@ -421,8 +430,8 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                 TextField(
                   controller: _meetupCtrl,
                   decoration: const InputDecoration(
-                    labelText: 'Catatan Waktu Pertemuan (Opsional)',
-                    hintText: 'Mis. Besok pukul 15:30 WIB',
+                    labelText: 'Waktu Pertemuan (Opsional)',
+                    hintText: 'Mis. Besok 15:30 WIB',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -430,8 +439,8 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                   controller: _notesCtrl,
                   maxLines: 2,
                   decoration: const InputDecoration(
-                    labelText: 'Catatan Pesanan (Opsional)',
-                    hintText: 'Mis. Mohon pilih bibit yang batangnya kokoh',
+                    labelText: 'Catatan (Opsional)',
+                    hintText: 'Mis. Pilih bibit yang kokoh',
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -445,19 +454,27 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Row(
-                        children: [
-                          Icon(Icons.payments_outlined, color: AppColors.primary, size: 20),
-                          SizedBox(width: 8),
-                          Text(
-                            'Total Bayar COD',
-                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.heading),
-                          ),
-                        ],
+                      const Expanded(
+                        child: Row(
+                          children: [
+                            Icon(Icons.payments_outlined, color: AppColors.primary, size: 20),
+                            SizedBox(width: 8),
+                          Flexible(
+                              child: Text(
+                                'Total COD',
+                                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.heading),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      Text(
-                        AppConfig.formatRupiah(activeGroup.total),
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          AppConfig.formatRupiah(activeGroup.total),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primary),
+                        ),
                       ),
                     ],
                   ),
@@ -481,24 +498,29 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
 
 class _QtyButton extends StatelessWidget {
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _QtyButton({required this.icon, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
+    final disabled = onTap == null;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        width: 26,
-        height: 26,
+        width: 28,
+        height: 28,
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: disabled ? AppColors.background : AppColors.surface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: AppColors.border),
         ),
-        child: Icon(icon, size: 15, color: AppColors.heading),
+        child: Icon(
+          icon,
+          size: 15,
+          color: disabled ? AppColors.textSecondary.withValues(alpha: 0.45) : AppColors.heading,
+        ),
       ),
     );
   }

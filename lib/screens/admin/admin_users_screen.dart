@@ -71,15 +71,17 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     final sp = target['seller_profile'] as Map? ?? {};
     final reasonCtrl = TextEditingController(text: sp['rejection_reason']?.toString() ?? '');
     bool verifying = false;
+    String? sheetError;
 
     showAgriFormSheet(
       context,
-      title: 'Verifikasi Pengajuan Seller',
-      subtitle: 'Tinjau data pemilik & toko sebelum menyetujui akses Seller',
+      title: 'Verifikasi Seller',
+      subtitle: 'Tinjau data pengajuan Seller',
       builder: (sheetCtx) => StatefulBuilder(
         builder: (_, setModalState) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            AgriSheetErrorBanner(error: sheetError),
             Row(
               children: [
                 AgriNetworkImage(
@@ -133,8 +135,8 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               controller: reasonCtrl,
               maxLines: 3,
               decoration: const InputDecoration(
-                labelText: 'Alasan Penolakan (Wajib jika menolak)',
-                hintText: 'Mis. Logo toko kurang jelas atau alamat belum lengkap...',
+                labelText: 'Alasan Penolakan',
+                hintText: 'Wajib diisi jika menolak...',
               ),
             ),
             const SizedBox(height: 14),
@@ -146,10 +148,13 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                         ? null
                         : () async {
                             if (reasonCtrl.text.trim().isEmpty) {
-                              showAgriToast(context, 'Alasan penolakan wajib diisi.', tone: AgriTone.amber);
+                              setModalState(() => sheetError = 'Alasan penolakan wajib diisi.');
                               return;
                             }
-                            setModalState(() => verifying = true);
+                            setModalState(() {
+                              verifying = true;
+                              sheetError = null;
+                            });
                             try {
                               final res = await context.read<AppState>().api.patchJson(
                                 '/api/admin/users/${target['id']}/verify-seller',
@@ -165,8 +170,10 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                                 showAgriToast(context, 'Pengajuan Seller ditolak.', tone: AgriTone.sky);
                               }
                             } catch (e) {
-                              if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                              setModalState(() => verifying = false);
+                              setModalState(() {
+                                verifying = false;
+                                sheetError = e.toString();
+                              });
                             }
                           },
                     style: OutlinedButton.styleFrom(
@@ -182,7 +189,10 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                     onPressed: verifying
                         ? null
                         : () async {
-                            setModalState(() => verifying = true);
+                            setModalState(() {
+                              verifying = true;
+                              sheetError = null;
+                            });
                             try {
                               final res = await context.read<AppState>().api.patchJson(
                                 '/api/admin/users/${target['id']}/verify-seller',
@@ -198,8 +208,10 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                                 showAgriToast(context, 'Pengajuan Seller disetujui!');
                               }
                             } catch (e) {
-                              if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                              setModalState(() => verifying = false);
+                              setModalState(() {
+                                verifying = false;
+                                sheetError = e.toString();
+                              });
                             }
                           },
                     child: Text(verifying ? 'Memproses...' : 'Setujui Seller'),
@@ -220,7 +232,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     final lastPage = (_pagination?['last_page'] as num?)?.toInt() ?? 1;
 
     return Scaffold(
-      appBar: const AgriGlassAppBar(title: 'Manajemen Pengguna'),
+      appBar: const AgriGlassAppBar(title: 'Kelola Pengguna'),
       body: RefreshIndicator(
         color: AppColors.primary,
         onRefresh: _loadUsers,
@@ -271,6 +283,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   width: 115,
                   child: DropdownButtonFormField<String>(
                     initialValue: _roleFilter,
+                    isExpanded: true,
                     decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 13)),
                     items: const [
                       DropdownMenuItem(value: '', child: Text('Semua', style: TextStyle(fontSize: 12))),
@@ -360,12 +373,19 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           ),
                         ],
                         const SizedBox(height: 10),
-                        Row(
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
                             SizedBox(
-                              width: 110,
+                              width: 112,
                               child: DropdownButtonFormField<String>(
-                                initialValue: u['role']?.toString() ?? 'buyer',
+                                initialValue: ['admin', 'seller', 'buyer'].contains(u['role']?.toString())
+                                    ? u['role']?.toString()
+                                    : 'buyer',
+                                isExpanded: true,
                                 decoration: const InputDecoration(
                                   contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                 ),
@@ -383,30 +403,35 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                                       },
                               ),
                             ),
-                            const Spacer(),
-                            if (u['role'] == 'seller' && sp != null) ...[
-                              ElevatedButton(
-                                onPressed: () => _openVerifySellerSheet(u),
-                                style: ElevatedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                if (u['role'] == 'seller' && sp != null)
+                                  ElevatedButton(
+                                    onPressed: () => _openVerifySellerSheet(u),
+                                    style: ElevatedButton.styleFrom(
+                                      minimumSize: const Size(0, 38),
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    ),
+                                    child: Text(
+                                      verStatus == 'pending' ? 'Verifikasi' : 'Detail Toko',
+                                      style: const TextStyle(fontSize: 11.5),
+                                    ),
+                                  ),
+                                OutlinedButton(
+                                  onPressed: isSelf
+                                      ? null
+                                      : () => _updateUser((u['id'] as num).toInt(), {'is_active': !active}),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: active ? AppColors.roseText : AppColors.primary,
+                                    side: BorderSide(color: active ? AppColors.roseBorder : AppColors.primarySoftBorder),
+                                    minimumSize: const Size(0, 38),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  ),
+                                  child: Text(active ? 'Nonaktifkan' : 'Aktifkan', style: const TextStyle(fontSize: 11.5)),
                                 ),
-                                child: Text(
-                                  verStatus == 'pending' ? 'Verifikasi' : 'Detail Toko',
-                                  style: const TextStyle(fontSize: 11.5),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                            ],
-                            OutlinedButton(
-                              onPressed: isSelf
-                                  ? null
-                                  : () => _updateUser((u['id'] as num).toInt(), {'is_active': !active}),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: active ? AppColors.roseText : AppColors.primary,
-                                side: BorderSide(color: active ? AppColors.roseBorder : AppColors.primarySoftBorder),
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                              ),
-                              child: Text(active ? 'Nonaktifkan' : 'Aktifkan', style: const TextStyle(fontSize: 11.5)),
+                              ],
                             ),
                           ],
                         ),
@@ -421,27 +446,40 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      OutlinedButton(
-                        onPressed: currentPage > 1
-                            ? () {
-                                _page = currentPage - 1;
-                                _loadUsers();
-                              }
-                            : null,
-                        child: const Text('Sebelumnya'),
+                      Flexible(
+                        child: OutlinedButton(
+                          onPressed: currentPage > 1
+                              ? () {
+                                  _page = currentPage - 1;
+                                  _loadUsers();
+                                }
+                              : null,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          ),
+                          child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Sebelumnya')),
+                        ),
                       ),
-                      Text(
-                        'Hal $currentPage / $lastPage',
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          'Hal $currentPage / $lastPage',
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                        ),
                       ),
-                      OutlinedButton(
-                        onPressed: currentPage < lastPage
-                            ? () {
-                                _page = currentPage + 1;
-                                _loadUsers();
-                              }
-                            : null,
-                        child: const Text('Berikutnya'),
+                      Flexible(
+                        child: OutlinedButton(
+                          onPressed: currentPage < lastPage
+                              ? () {
+                                  _page = currentPage + 1;
+                                  _loadUsers();
+                                }
+                              : null,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          ),
+                          child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Berikutnya')),
+                        ),
                       ),
                     ],
                   ),

@@ -23,13 +23,14 @@ class CartItem {
 }
 
 class AppState extends ChangeNotifier {
-  final ApiClient api = ApiClient();
+  final ApiClient api;
 
   Map<String, dynamic>? _user;
   String _token = '';
   List<CartItem> _cart = [];
   bool _initialized = false;
   int _navIndex = 0;
+  int _dataVersion = 0;
 
   Map<String, dynamic>? get user => _user;
   String get token => _token;
@@ -37,6 +38,7 @@ class AppState extends ChangeNotifier {
   bool get isInitialized => _initialized;
   bool get isLoggedIn => _token.isNotEmpty && _user != null;
   int get navIndex => _navIndex;
+  int get dataVersion => _dataVersion;
 
   String get role => _user?['role']?.toString() ?? '';
   bool get isAdmin => role == 'admin';
@@ -49,8 +51,13 @@ class AppState extends ChangeNotifier {
 
   int get cartCount => _cart.fold<int>(0, (sum, item) => sum + item.quantity);
 
-  AppState() {
+  AppState({ApiClient? apiClient}) : api = apiClient ?? ApiClient() {
     api.onUnauthorized = _handleUnauthorized;
+  }
+
+  void notifyDataChanged() {
+    _dataVersion++;
+    notifyListeners();
   }
 
   void setNavIndex(int index) {

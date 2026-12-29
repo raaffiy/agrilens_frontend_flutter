@@ -107,6 +107,9 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
   void _openModuleSheet({Map<String, dynamic>? editing}) {
     final titleCtrl = TextEditingController(text: editing?['title']?.toString() ?? '');
     String cat = editing?['category']?.toString() ?? 'Panduan Menanam';
+    if (cat != 'Panduan Menanam' && cat != 'Panduan Membuat Pupuk') {
+      cat = 'Panduan Menanam';
+    }
     final ytCtrl = TextEditingController(
       text: cat == 'Panduan Membuat Pupuk' ? (editing?['image']?.toString() ?? '') : '',
     );
@@ -117,6 +120,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
     final careCtrl = TextEditingController(text: editing?['care_tips']?.toString() ?? '');
     File? imageFile;
     bool saving = false;
+    String? sheetError;
 
     showAgriFormSheet(
       context,
@@ -125,10 +129,12 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
         builder: (_, setModalState) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            AgriSheetErrorBanner(error: sheetError),
             TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Judul Modul *')),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: cat,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Kategori'),
               items: const [
                 DropdownMenuItem(value: 'Panduan Menanam', child: Text('Panduan Menanam')),
@@ -179,8 +185,18 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
               onPressed: saving
                   ? null
                   : () async {
-                      if (titleCtrl.text.trim().isEmpty) return;
-                      setModalState(() => saving = true);
+                      if (titleCtrl.text.trim().isEmpty || longCtrl.text.trim().isEmpty) {
+                        setModalState(() => sheetError = 'Judul dan deskripsi lengkap modul wajib diisi.');
+                        return;
+                      }
+                      if (cat == 'Panduan Membuat Pupuk' && ytCtrl.text.trim().isEmpty) {
+                        setModalState(() => sheetError = 'Link video YouTube wajib diisi.');
+                        return;
+                      }
+                      setModalState(() {
+                        saving = true;
+                        sheetError = null;
+                      });
                       try {
                         final app = context.read<AppState>();
                         final fields = <String, String>{
@@ -209,8 +225,10 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
                           _loadAll();
                         }
                       } catch (e) {
-                        if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                        setModalState(() => saving = false);
+                        setModalState(() {
+                          saving = false;
+                          sheetError = e.toString();
+                        });
                       }
                     },
               child: Text(saving ? 'Menyimpan...' : 'Simpan Modul'),
@@ -231,6 +249,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
     final longCtrl = TextEditingController(text: editing?['long_desc']?.toString() ?? '');
     File? imageFile;
     bool saving = false;
+    String? sheetError;
 
     const cats = ['Teknologi', 'Harga Pasar', 'Cuaca & Iklim', 'Hama & Penyakit', 'Kebijakan Pertanian'];
     if (!cats.contains(cat)) cat = cats.first;
@@ -242,10 +261,12 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
         builder: (_, setModalState) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            AgriSheetErrorBanner(error: sheetError),
             TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Judul Berita *')),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: cat,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Kategori'),
               items: cats.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
               onChanged: (v) => setModalState(() => cat = v ?? cats.first),
@@ -268,8 +289,14 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
               onPressed: saving
                   ? null
                   : () async {
-                      if (titleCtrl.text.trim().isEmpty || longCtrl.text.trim().isEmpty) return;
-                      setModalState(() => saving = true);
+                      if (titleCtrl.text.trim().isEmpty || longCtrl.text.trim().isEmpty) {
+                        setModalState(() => sheetError = 'Judul dan isi berita wajib diisi.');
+                        return;
+                      }
+                      setModalState(() {
+                        saving = true;
+                        sheetError = null;
+                      });
                       try {
                         final app = context.read<AppState>();
                         await app.api.postMultipart(
@@ -291,8 +318,10 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
                           _loadAll();
                         }
                       } catch (e) {
-                        if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                        setModalState(() => saving = false);
+                        setModalState(() {
+                          saving = false;
+                          sheetError = e.toString();
+                        });
                       }
                     },
               child: Text(saving ? 'Menyimpan...' : 'Simpan Berita'),
@@ -307,6 +336,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
     final contentCtrl = TextEditingController(text: editing?['content']?.toString() ?? '');
     final answerCtrl = TextEditingController(text: editing?['answer']?.toString() ?? '');
     bool saving = false;
+    String? sheetError;
 
     showAgriFormSheet(
       context,
@@ -315,6 +345,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
         builder: (_, setModalState) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            AgriSheetErrorBanner(error: sheetError),
             TextField(
               controller: contentCtrl,
               readOnly: editing != null,
@@ -325,15 +356,21 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
             TextField(
               controller: answerCtrl,
               maxLines: 4,
-              decoration: const InputDecoration(labelText: 'Jawaban Resmi Admin / Solusi'),
+              decoration: const InputDecoration(labelText: 'Jawaban Admin'),
             ),
             const SizedBox(height: 14),
             ElevatedButton(
               onPressed: saving
                   ? null
                   : () async {
-                      if (contentCtrl.text.trim().isEmpty) return;
-                      setModalState(() => saving = true);
+                      if (contentCtrl.text.trim().isEmpty) {
+                        setModalState(() => sheetError = 'Pertanyaan / topik forum wajib diisi.');
+                        return;
+                      }
+                      setModalState(() {
+                        saving = true;
+                        sheetError = null;
+                      });
                       try {
                         final api = context.read<AppState>().api;
                         if (editing != null) {
@@ -354,8 +391,10 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
                           _loadAll();
                         }
                       } catch (e) {
-                        if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                        setModalState(() => saving = false);
+                        setModalState(() {
+                          saving = false;
+                          sheetError = e.toString();
+                        });
                       }
                     },
               child: Text(saving ? 'Menyimpan...' : 'Simpan'),
@@ -371,7 +410,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
     final list = _currentList;
     return Scaffold(
       appBar: AgriGlassAppBar(
-        title: 'Kelola Konten CMS',
+        title: 'Kelola Konten',
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 10),
@@ -447,8 +486,6 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
                                     const SizedBox(height: 4),
                                     Text(
                                       item['title']?.toString() ?? item['content']?.toString() ?? '-',
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.heading),
                                     ),
                                   ],
@@ -460,21 +497,20 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
                             const SizedBox(height: 6),
                             Text(
                               'Jawaban: ${item['answer']}',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 12, color: AppColors.primary),
                             ),
                           ],
                           const SizedBox(height: 10),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
+                          Wrap(
+                            alignment: WrapAlignment.end,
+                            spacing: 8,
+                            runSpacing: 6,
                             children: [
                               OutlinedButton.icon(
                                 onPressed: () => _openForm(editing: item),
                                 icon: const Icon(Icons.edit_outlined, size: 15),
                                 label: Text(_activeTab == 'discussions' ? 'Jawab' : 'Edit', style: const TextStyle(fontSize: 12)),
                               ),
-                              const SizedBox(width: 8),
                               OutlinedButton.icon(
                                 onPressed: () => _deleteItem((item['id'] as num).toInt()),
                                 style: OutlinedButton.styleFrom(

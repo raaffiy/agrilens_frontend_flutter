@@ -70,7 +70,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AgriGlassAppBar(title: 'Pesanan & Lokasi COD'),
+      appBar: const AgriGlassAppBar(title: 'Pesanan COD'),
       body: RefreshIndicator(
         color: AppColors.primary,
         onRefresh: _loadOrders,
@@ -118,8 +118,11 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
                           children: [
                             Text(
                               order['order_code']?.toString() ?? '-',
@@ -219,6 +222,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
                                             style: const TextStyle(fontSize: 12.5, color: AppColors.heading),
                                           ),
                                         ),
+                                        const SizedBox(width: 8),
                                         Text(
                                           AppConfig.formatRupiah(item['subtotal'] as num?),
                                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
@@ -230,13 +234,19 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    'COD (${order['payment_status'] == 'paid' ? 'Sudah Dibayar' : 'Tagih Saat Pertemuan'})',
-                                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.primary),
+                                  Expanded(
+                                    child: Text(
+                                      'COD • ${order['payment_status'] == 'paid' ? 'Lunas' : 'Tagih COD'}',
+                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.primary),
+                                    ),
                                   ),
-                                  Text(
-                                    AppConfig.formatRupiah(order['total_amount'] as num?),
-                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                  const SizedBox(width: 8),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      AppConfig.formatRupiah(order['total_amount'] as num?),
+                                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -262,7 +272,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
                                   child: ElevatedButton.icon(
                                     onPressed: () => _updateStatus((order['id'] as num).toInt(), next.$1),
                                     icon: const Icon(Icons.check_circle_outline, size: 17),
-                                    label: Text(next.$2, overflow: TextOverflow.ellipsis),
+                                    label: FittedBox(fit: BoxFit.scaleDown, child: Text(next.$2)),
                                   ),
                                 ),
                             ],

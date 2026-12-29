@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
@@ -15,8 +17,11 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
+  final http.Client _client;
   String _token = '';
   VoidCallback? onUnauthorized;
+
+  ApiClient({http.Client? client}) : _client = client ?? http.Client();
 
   void setToken(String token) {
     _token = token;
@@ -39,50 +44,60 @@ class ApiClient {
   }
 
   Future<dynamic> get(String path) async {
-    final res = await http.get(_buildUri(path), headers: _headers(isJson: false)).timeout(
-      const Duration(seconds: 45),
+    return _sendRequest(
+      () => _client.get(_buildUri(path), headers: _headers(isJson: false)).timeout(
+            const Duration(seconds: 45),
+          ),
+      path,
     );
-    return _processResponse(res, path);
   }
 
   Future<dynamic> postJson(String path, [Map<String, dynamic>? body]) async {
-    final res = await http
-        .post(
-          _buildUri(path),
-          headers: _headers(),
-          body: body != null ? jsonEncode(body) : null,
-        )
-        .timeout(const Duration(seconds: 60));
-    return _processResponse(res, path);
+    return _sendRequest(
+      () => _client
+          .post(
+            _buildUri(path),
+            headers: _headers(),
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(const Duration(seconds: 60)),
+      path,
+    );
   }
 
   Future<dynamic> putJson(String path, [Map<String, dynamic>? body]) async {
-    final res = await http
-        .put(
-          _buildUri(path),
-          headers: _headers(),
-          body: body != null ? jsonEncode(body) : null,
-        )
-        .timeout(const Duration(seconds: 45));
-    return _processResponse(res, path);
+    return _sendRequest(
+      () => _client
+          .put(
+            _buildUri(path),
+            headers: _headers(),
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(const Duration(seconds: 45)),
+      path,
+    );
   }
 
   Future<dynamic> patchJson(String path, [Map<String, dynamic>? body]) async {
-    final res = await http
-        .patch(
-          _buildUri(path),
-          headers: _headers(),
-          body: body != null ? jsonEncode(body) : null,
-        )
-        .timeout(const Duration(seconds: 45));
-    return _processResponse(res, path);
+    return _sendRequest(
+      () => _client
+          .patch(
+            _buildUri(path),
+            headers: _headers(),
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(const Duration(seconds: 45)),
+      path,
+    );
   }
 
   Future<dynamic> delete(String path) async {
-    final res = await http.delete(_buildUri(path), headers: _headers(isJson: false)).timeout(
-      const Duration(seconds: 45),
+    return _sendRequest(
+      () => _client.delete(_buildUri(path), headers: _headers(isJson: false)).timeout(
+            const Duration(seconds: 45),
+          ),
+      path,
     );
-    return _processResponse(res, path);
   }
 
   Future<dynamic> postMultipart(
@@ -114,9 +129,28 @@ class ApiClient {
       }
     }
 
-    final streamed = await req.send().timeout(const Duration(seconds: 60));
-    final res = await http.Response.fromStream(streamed);
-    return _processResponse(res, path);
+    return _sendRequest(
+      () async {
+        final streamed = await _client.send(req).timeout(const Duration(seconds: 60));
+        return http.Response.fromStream(streamed);
+      },
+      path,
+    );
+  }
+
+  Future<dynamic> _sendRequest(Future<http.Response> Function() requestFn, String path) async {
+    try {
+      final res = await requestFn();
+      return _processResponse(res, path);
+    } on ApiException {
+      rethrow;
+    } on TimeoutException {
+      throw ApiException('Koneksi ke server timeout. Silakan coba lagi.');
+    } on SocketException {
+      throw ApiException('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
+    } on http.ClientException {
+      throw ApiException('Gagal menghubungi server. Periksa koneksi internet Anda.');
+    }
   }
 
   dynamic _processResponse(http.Response res, String path) {

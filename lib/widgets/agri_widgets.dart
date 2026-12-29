@@ -11,6 +11,26 @@ class AgriLayout {
   }
 }
 
+/// Marks descendants rendered inside [MainShell]'s floating bottom navigation bar
+/// so floating toasts automatically clear the bar.
+class AgriBottomNavScope extends InheritedWidget {
+  final bool hasFloatingBottomNav;
+
+  const AgriBottomNavScope({
+    super.key,
+    required this.hasFloatingBottomNav,
+    required super.child,
+  });
+
+  static bool of(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<AgriBottomNavScope>()?.hasFloatingBottomNav ?? false;
+  }
+
+  @override
+  bool updateShouldNotify(AgriBottomNavScope oldWidget) =>
+      hasFloatingBottomNav != oldWidget.hasFloatingBottomNav;
+}
+
 /// Reusable Liquid Glass surface with lightweight backdrop blur, subtle translucent gradient,
 /// crisp specular border highlight, and soft ambient shadow.
 class AgriGlassContainer extends StatelessWidget {
@@ -165,6 +185,10 @@ void showAgriToast(
     _ => (AppColors.primarySoft, AppColors.primary, Icons.check_circle_rounded),
   };
 
+  final bottomMargin = AgriBottomNavScope.of(context)
+      ? AgriLayout.bottomNavInset(context, extra: 4)
+      : 14.0;
+
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -174,7 +198,7 @@ void showAgriToast(
         backgroundColor: Colors.transparent,
         elevation: 0,
         padding: EdgeInsets.zero,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        margin: EdgeInsets.fromLTRB(16, 0, 16, bottomMargin),
         content: AgriGlassContainer(
           borderRadius: BorderRadius.circular(18),
           blurSigma: 12,
@@ -329,12 +353,14 @@ class AgriStatusBadge extends StatelessWidget {
   final String label;
   final AgriTone tone;
   final IconData? icon;
+  final int? maxLines;
 
   const AgriStatusBadge({
     super.key,
     required this.label,
     this.tone = AgriTone.green,
     this.icon,
+    this.maxLines,
   });
 
   @override
@@ -357,7 +383,9 @@ class AgriStatusBadge extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              overflow: TextOverflow.ellipsis,
+              maxLines: maxLines,
+              overflow: maxLines != null ? TextOverflow.ellipsis : null,
+              softWrap: maxLines == null,
               style: TextStyle(color: fg, fontSize: 11.5, fontWeight: FontWeight.w600),
             ),
           ),
@@ -367,49 +395,149 @@ class AgriStatusBadge extends StatelessWidget {
   }
 }
 
-/// Compact scannable point row (icon + short text) replacing dense paragraphs.
-class AgriPointItem extends StatelessWidget {
+/// Compact modern visual tile (tinted card with icon badge + concise label)
+/// used instead of vertical bullet lists.
+class AgriMiniFeatureTile extends StatelessWidget {
   final IconData icon;
-  final String text;
+  final String title;
+  final String? subtitle;
   final AgriTone tone;
-  final Color? textColor;
+  final VoidCallback? onTap;
 
-  const AgriPointItem({
+  const AgriMiniFeatureTile({
     super.key,
     required this.icon,
-    required this.text,
+    required this.title,
+    this.subtitle,
     this.tone = AgriTone.green,
-    this.textColor,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg, _) = toneColors(tone);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Container(
-          width: 24,
-          height: 24,
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(8),
+    final (bg, fg, border) = toneColors(tone);
+    final child = Container(
+      constraints: const BoxConstraints(minHeight: 84),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: bg.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border.withValues(alpha: 0.8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 16, color: fg),
           ),
-          child: Icon(icon, size: 14, color: fg),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w500,
-              color: textColor ?? AppColors.heading,
-              height: 1.35,
+          const SizedBox(height: 8),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.heading,
+              height: 1.2,
             ),
           ),
-        ),
-      ],
+          if (subtitle != null && subtitle!.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              subtitle!,
+              style: const TextStyle(
+                fontSize: 10.5,
+                color: AppColors.textSecondary,
+                height: 1.25,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+    if (onTap == null) return child;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: child,
+    );
+  }
+}
+
+/// Clean visual callout card banner replacing plain bulleted notices.
+class AgriInfoBanner extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final AgriTone tone;
+
+  const AgriInfoBanner({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.tone = AgriTone.green,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg, border) = toneColors(tone);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: bg.withValues(alpha: 0.75),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.88),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 18, color: fg),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: fg,
+                    height: 1.25,
+                  ),
+                ),
+                if (subtitle != null && subtitle!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.heading,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -437,7 +565,7 @@ class AgriStatCard extends StatelessWidget {
     final (bg, fg, _) = toneColors(tone);
     return AgriCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(13),
       child: Row(
         children: [
           Expanded(
@@ -446,33 +574,36 @@ class AgriStatCard extends StatelessWidget {
               children: [
                 Text(
                   label.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 10,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.4,
+                    letterSpacing: 0.35,
                     color: AppColors.textSecondary,
+                    height: 1.25,
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.heading,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.heading,
+                    ),
                   ),
                 ),
                 if (sub != null && sub!.isNotEmpty) ...[
                   const SizedBox(height: 3),
                   Text(
                     sub!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                      height: 1.3,
+                    ),
                   ),
                 ],
               ],
@@ -763,69 +894,130 @@ class AgriOrderStepper extends StatelessWidget {
     }
 
     final currentStep = AppConfig.getOrderStatusMeta(status).step;
-    return Row(
-      children: List.generate(_steps.length * 2 - 1, (i) {
-        if (i.isOdd) {
-          final stepNum = (i ~/ 2) + 1;
-          final passed = currentStep > stepNum;
-          return Expanded(
-            child: Container(
-              height: 2,
-              margin: const EdgeInsets.only(bottom: 18),
-              color: passed ? AppColors.primary : AppColors.border,
-            ),
-          );
-        }
-
-        final idx = i ~/ 2;
-        final stepNum = idx + 1;
-        final (_, label, icon) = _steps[idx];
-        final isDone = currentStep >= stepNum;
-        final isCurrent = currentStep == stepNum;
-
-        return Column(
-          mainAxisSize: MainAxisSize.min,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Stack(
+          alignment: Alignment.topCenter,
           children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isCurrent
-                    ? AppColors.primary
-                    : isDone
-                        ? AppColors.primarySoft
-                        : AppColors.background,
-                border: Border.all(
-                  color: isCurrent || isDone ? AppColors.primary : AppColors.border,
-                ),
-              ),
-              child: Icon(
-                icon,
-                size: 15,
-                color: isCurrent
-                    ? Colors.white
-                    : isDone
-                        ? AppColors.primary
-                        : AppColors.textSecondary,
+            Positioned(
+              top: 14,
+              left: constraints.maxWidth / (_steps.length * 2),
+              right: constraints.maxWidth / (_steps.length * 2),
+              child: Row(
+                children: List.generate(_steps.length - 1, (i) {
+                  final stepNum = i + 1;
+                  final passed = currentStep > stepNum;
+                  return Expanded(
+                    child: Container(
+                      height: 2,
+                      color: passed ? AppColors.primary : AppColors.border,
+                    ),
+                  );
+                }),
               ),
             ),
-            const SizedBox(height: 5),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: isCurrent
-                    ? AppColors.heading
-                    : isDone
-                        ? AppColors.primary
-                        : AppColors.textSecondary,
-              ),
+            Row(
+              children: List.generate(_steps.length, (idx) {
+                final stepNum = idx + 1;
+                final (_, label, icon) = _steps[idx];
+                final isDone = currentStep >= stepNum;
+                final isCurrent = currentStep == stepNum;
+
+                return Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isCurrent
+                              ? AppColors.primary
+                              : isDone
+                                  ? AppColors.primarySoft
+                                  : AppColors.background,
+                          border: Border.all(
+                            color: isCurrent || isDone ? AppColors.primary : AppColors.border,
+                          ),
+                        ),
+                        child: Icon(
+                          icon,
+                          size: 15,
+                          color: isCurrent
+                              ? Colors.white
+                              : isDone
+                                  ? AppColors.primary
+                                  : AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: isCurrent
+                                  ? AppColors.heading
+                                  : isDone
+                                      ? AppColors.primary
+                                      : AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
             ),
           ],
         );
-      }),
+      },
+    );
+  }
+}
+
+/// Inline error callout used inside modal sheets so errors are never hidden behind the sheet.
+class AgriSheetErrorBanner extends StatelessWidget {
+  final String? error;
+
+  const AgriSheetErrorBanner({super.key, required this.error});
+
+  @override
+  Widget build(BuildContext context) {
+    if (error == null || error!.trim().isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.roseBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.roseBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline_rounded, size: 17, color: AppColors.roseText),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              error!,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.roseText,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -843,15 +1035,18 @@ Future<T?> showAgriFormSheet<T>(
     barrierColor: AppColors.heading.withValues(alpha: 0.34),
     backgroundColor: Colors.transparent,
     builder: (sheetCtx) {
+      final media = MediaQuery.of(sheetCtx);
+      final availableHeight = (media.size.height - media.viewInsets.bottom - media.padding.top)
+          .clamp(160.0, media.size.height);
       return Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetCtx).bottom),
+        padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
             child: Container(
               constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.9,
+                maxHeight: availableHeight * 0.92,
               ),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.92),
@@ -938,7 +1133,7 @@ Future<T?> showAgriFormSheet<T>(
                   ),
                   const Divider(height: 1),
                   Flexible(
-                    child: Container(
+                    child: Material(
                       color: AppColors.surface.withValues(alpha: 0.96),
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -1020,19 +1215,15 @@ Future<void> showAgriImageLightbox(
                               if (title != null && title.isNotEmpty)
                                 Text(
                                   title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 16,
+                                    fontSize: 15.5,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               if (subtitle != null && subtitle.isNotEmpty)
                                 Text(
                                   subtitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.8),
                                     fontSize: 12,

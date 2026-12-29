@@ -69,18 +69,20 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     bool isActive = editing?['is_active'] != false;
     File? imageFile;
     bool saving = false;
+    String? sheetError;
 
     const cats = ['Bibit Sayuran', 'Sayuran Segar', 'Tanaman Hias', 'Tanaman Buah', 'Media Tanam & Pupuk'];
     if (!cats.contains(category)) category = cats.first;
 
     showAgriFormSheet(
       context,
-      title: editing != null ? 'Edit Produk Tanaman' : 'Tambah Produk Tanaman',
-      subtitle: 'Lengkapi informasi produk agar mudah ditemukan pembeli',
+      title: editing != null ? 'Edit Produk' : 'Tambah Produk',
+      subtitle: 'Isi detail produk tanaman',
       builder: (sheetCtx) => StatefulBuilder(
         builder: (_, setModalState) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            AgriSheetErrorBanner(error: sheetError),
             TextField(
               controller: nameCtrl,
               decoration: const InputDecoration(
@@ -91,6 +93,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: category,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Kategori'),
               items: cats.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
               onChanged: (v) => setModalState(() => category = v ?? cats.first),
@@ -98,7 +101,8 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
             const SizedBox(height: 10),
             DropdownButtonFormField<int?>(
               initialValue: _plants.any((p) => p['id'] == plantId) ? plantId : null,
-              decoration: const InputDecoration(labelText: 'Tautan Tanaman Greenhouse (Opsional)'),
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Tanaman Greenhouse (Opsional)'),
               items: [
                 const DropdownMenuItem<int?>(value: null, child: Text('-- Opsional --')),
                 ..._plants.map((p) => DropdownMenuItem<int?>(
@@ -153,7 +157,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
             const SizedBox(height: 8),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Tampilkan di Katalog Marketplace', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              title: const Text('Tampilkan di Marketplace', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
               value: isActive,
               activeThumbColor: AppColors.primary,
               onChanged: (v) => setModalState(() => isActive = v),
@@ -164,18 +168,31 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
                   ? null
                   : () async {
                       if (nameCtrl.text.trim().isEmpty || descCtrl.text.trim().isEmpty) {
-                        showAgriToast(context, 'Nama dan deskripsi wajib diisi.', tone: AgriTone.amber);
+                        setModalState(() => sheetError = 'Nama dan deskripsi produk wajib diisi.');
                         return;
                       }
-                      setModalState(() => saving = true);
+                      final parsedPrice = int.tryParse(priceCtrl.text.trim());
+                      final parsedStock = int.tryParse(stockCtrl.text.trim());
+                      if (parsedPrice == null || parsedPrice <= 0) {
+                        setModalState(() => sheetError = 'Harga produk harus berupa angka lebih dari 0.');
+                        return;
+                      }
+                      if (parsedStock == null || parsedStock < 0) {
+                        setModalState(() => sheetError = 'Stok produk harus berupa angka 0 atau lebih.');
+                        return;
+                      }
+                      setModalState(() {
+                        saving = true;
+                        sheetError = null;
+                      });
                       try {
                         final app = context.read<AppState>();
                         final fields = <String, String>{
                           'name': nameCtrl.text.trim(),
                           'category': category,
                           'description': descCtrl.text.trim(),
-                          'price': priceCtrl.text.trim(),
-                          'stock': stockCtrl.text.trim(),
+                          'price': '$parsedPrice',
+                          'stock': '$parsedStock',
                           'unit': unitCtrl.text.trim().isEmpty ? 'pot' : unitCtrl.text.trim(),
                           'is_active': isActive ? '1' : '0',
                           if (plantId != null) 'greenhouse_plant_id': '$plantId',
@@ -187,6 +204,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
                           fields: fields,
                           filePaths: imageFile != null ? {'image': imageFile!.path} : null,
                         );
+                        app.notifyDataChanged();
                         if (!sheetCtx.mounted) return;
                         Navigator.of(sheetCtx).pop();
                         if (mounted) {
@@ -194,8 +212,10 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
                           _loadData();
                         }
                       } catch (e) {
-                        if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                        setModalState(() => saving = false);
+                        setModalState(() {
+                          saving = false;
+                          sheetError = e.toString();
+                        });
                       }
                     },
               child: Text(saving ? 'Menyimpan...' : 'Simpan Produk'),
@@ -224,9 +244,11 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     );
     if (ok != true || !mounted) return;
     try {
-      await context.read<AppState>().api.delete('/api/seller/products/$id');
+      final app = context.read<AppState>();
+      await app.api.delete('/api/seller/products/$id');
+      app.notifyDataChanged();
       if (!mounted) return;
-      setState(() => _products.removeWhere((p) => p['id'] == id));
+      setState(() => _products.removeWhere((p) => (p['id'] as num?)?.toInt() == id));
       showAgriToast(context, 'Produk dihapus.', tone: AgriTone.sky);
     } catch (e) {
       if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
@@ -237,7 +259,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AgriGlassAppBar(
-        title: 'Produk Tanaman Toko',
+        title: 'Produk Toko',
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 10),
@@ -295,15 +317,14 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
                                       children: [
-                                        Flexible(
-                                          child: AgriStatusBadge(
-                                            label: p['category']?.toString() ?? '-',
-                                            tone: AgriTone.slate,
-                                          ),
+                                        AgriStatusBadge(
+                                          label: p['category']?.toString() ?? '-',
+                                          tone: AgriTone.slate,
                                         ),
-                                        const SizedBox(width: 6),
                                         AgriStatusBadge(
                                           label: active ? 'Aktif' : 'Nonaktif',
                                           tone: active ? AgriTone.green : AgriTone.rose,
@@ -326,23 +347,26 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
                                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primary),
                                     ),
                                     const SizedBox(height: 8),
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.end,
+                                    Wrap(
+                                      alignment: WrapAlignment.end,
+                                      spacing: 8,
+                                      runSpacing: 6,
                                       children: [
                                         OutlinedButton.icon(
                                           onPressed: () => _openForm(editing: p),
                                           style: OutlinedButton.styleFrom(
+                                            minimumSize: const Size(0, 36),
                                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                           ),
                                           icon: const Icon(Icons.edit_outlined, size: 15),
                                           label: const Text('Edit', style: TextStyle(fontSize: 12)),
                                         ),
-                                        const SizedBox(width: 8),
                                         OutlinedButton.icon(
                                           onPressed: () => _deleteProduct((p['id'] as num).toInt()),
                                           style: OutlinedButton.styleFrom(
                                             foregroundColor: AppColors.roseText,
                                             side: const BorderSide(color: AppColors.roseBorder),
+                                            minimumSize: const Size(0, 36),
                                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                           ),
                                           icon: const Icon(Icons.delete_outline_rounded, size: 15),

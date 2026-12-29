@@ -21,11 +21,23 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
   String _search = '';
   String _category = 'Semua';
   int? _expandedSellerId;
+  bool _initializedOnce = false;
+  int _lastDataVersion = -1;
 
   @override
-  void initState() {
-    super.initState();
-    _loadData();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final version = context.watch<AppState>().dataVersion;
+    if (!_initializedOnce) {
+      _initializedOnce = true;
+      _lastDataVersion = version;
+      _loadData();
+    } else if (version != _lastDataVersion) {
+      _lastDataVersion = version;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadData();
+      });
+    }
   }
 
   Future<void> _loadData() async {
@@ -186,19 +198,19 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const AgriStatusBadge(
-                    label: 'Area Layanan: Telkom University & Podomoro Park',
+                    label: 'Telkom Univ & Podomoro Park',
                     tone: AgriTone.green,
                     icon: Icons.location_on_outlined,
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'Tanaman Sehat Langsung dari Greenhouse',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.heading),
+                    'Tanaman Segar dari Greenhouse',
+                    style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: AppColors.heading),
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Jelajahi produk atau toko • 5 titik COD area kampus',
-                    style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
+                    'Pilih produk atau toko • 5 titik COD',
+                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 12),
                   SingleChildScrollView(
@@ -265,7 +277,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                         child: _ModeTabButton(
                           active: _viewMode == 'products',
                           icon: Icons.grid_view_rounded,
-                          label: 'Semua Produk (${_filteredProducts.length})',
+                          label: 'Produk (${_filteredProducts.length})',
                           onTap: () => setState(() => _viewMode = 'products'),
                         ),
                       ),
@@ -274,7 +286,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                         child: _ModeTabButton(
                           active: _viewMode == 'stores',
                           icon: Icons.storefront_outlined,
-                          label: 'Toko Seller (${_filteredSellers.length})',
+                          label: 'Toko (${_filteredSellers.length})',
                           onTap: () => setState(() => _viewMode = 'stores'),
                         ),
                       ),
@@ -285,8 +297,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                     onChanged: (v) => setState(() => _search = v),
                     decoration: InputDecoration(
                       hintText: _viewMode == 'products'
-                          ? 'Cari bibit, sayuran, atau nama toko...'
-                          : 'Cari toko atau produk milik toko...',
+                          ? 'Cari produk atau toko...'
+                          : 'Cari toko atau produk...',
                       prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.textSecondary),
                     ),
                   ),
@@ -391,18 +403,20 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                     ],
                                   ),
                                   if ((s['bio']?.toString() ?? '').isNotEmpty) ...[
-                                    const SizedBox(height: 10),
+                                    const SizedBox(height: 8),
                                     Text(
                                       s['bio'].toString(),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+                                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.35),
                                     ),
                                   ],
                                   const SizedBox(height: 8),
                                   if ((s['address']?.toString() ?? '').isNotEmpty)
                                     Text(
                                       '📍 ${s['address']}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
                                     ),
                                   const SizedBox(height: 4),
@@ -410,12 +424,14 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                     children: [
                                       const Icon(Icons.location_on_outlined, size: 13, color: AppColors.primary),
                                       const SizedBox(width: 4),
-                                      Text(
-                                        '$gateCount Titik COD Telkom Univ',
-                                        style: const TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.primary,
+                                      Expanded(
+                                        child: Text(
+                                          '$gateCount Titik COD',
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.primary,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -443,7 +459,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'Daftar Produk ${s['store_name']} (${sellerProducts.length})',
+                                          'Produk (${sellerProducts.length})',
                                           style: const TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w700,
@@ -541,13 +557,15 @@ class _ModeTabButton extends StatelessWidget {
             Icon(icon, size: 16, color: active ? Colors.white : AppColors.textSecondary),
             const SizedBox(width: 6),
             Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: active ? Colors.white : AppColors.heading,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: active ? Colors.white : AppColors.heading,
+                  ),
                 ),
               ),
             ),
@@ -614,15 +632,15 @@ class _ProductListCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Flexible(
-                      child: AgriStatusBadge(
-                        label: product['category']?.toString() ?? 'Tanaman',
-                        tone: AgriTone.green,
-                      ),
+                    AgriStatusBadge(
+                      label: product['category']?.toString() ?? 'Tanaman',
+                      tone: AgriTone.green,
                     ),
-                    const SizedBox(width: 6),
                     Text(
                       'Stok: $stock $unit',
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
@@ -635,47 +653,48 @@ class _ProductListCard extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 2),
                     child: Text(
                       sellerName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.primary),
                     ),
                   ),
                 Text(
                   product['name']?.toString() ?? '-',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.heading),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  product['description']?.toString() ?? '',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.35),
-                ),
+                if ((product['description']?.toString() ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    product['description']!.toString(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.35),
+                  ),
+                ],
                 const SizedBox(height: 8),
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            AppConfig.formatRupiah(product['price'] as num?),
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primary),
-                          ),
-                          Text(
-                            'per $unit • COD Telkom Univ',
-                            style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
-                          ),
-                        ],
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppConfig.formatRupiah(product['price'] as num?),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primary),
+                        ),
+                        Text(
+                          'per $unit',
+                          style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+                        ),
+                      ],
                     ),
                     if (canBuy)
                       ElevatedButton.icon(
                         onPressed: stock > 0 ? onAdd : null,
                         style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                          minimumSize: const Size(0, 38),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
                         icon: const Icon(Icons.add_shopping_cart_rounded, size: 15),
                         label: Text(stock > 0 ? 'Beli' : 'Habis', style: const TextStyle(fontSize: 12)),

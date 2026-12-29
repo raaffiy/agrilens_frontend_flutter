@@ -34,7 +34,10 @@ class MainShell extends StatelessWidget {
 
     return Scaffold(
       extendBody: true,
-      body: IndexedStack(index: idx, children: pages),
+      body: AgriBottomNavScope(
+        hasFloatingBottomNav: true,
+        child: IndexedStack(index: idx, children: pages),
+      ),
       bottomNavigationBar: _LiquidGlassBottomNav(
         currentIndex: idx,
         isLoggedIn: app.isLoggedIn,
@@ -207,29 +210,31 @@ class _LiquidGlassNavButton extends StatelessWidget {
         splashColor: AppColors.primary.withValues(alpha: 0.08),
         highlightColor: Colors.white.withValues(alpha: 0.25),
         child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedScale(
-                scale: selected ? 1.06 : 1.0,
-                duration: const Duration(milliseconds: 150),
-                curve: Curves.easeOut,
-                child: Icon(icon, size: 21, color: color),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: color,
-                  letterSpacing: selected ? 0.1 : 0,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedScale(
+                  scale: selected ? 1.06 : 1.0,
+                  duration: const Duration(milliseconds: 150),
+                  curve: Curves.easeOut,
+                  child: Icon(icon, size: 21, color: color),
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: color,
+                    letterSpacing: selected ? 0.1 : 0,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -284,6 +289,7 @@ class _BuyerWorkspaceHome extends StatelessWidget {
           AgriCard(
             padding: const EdgeInsets.all(16),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
                   width: 48,
@@ -311,10 +317,11 @@ class _BuyerWorkspaceHome extends StatelessWidget {
                         user?['email']?.toString() ?? '-',
                         style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                       ),
+                      const SizedBox(height: 6),
+                      const AgriStatusBadge(label: 'BUYER', tone: AgriTone.sky),
                     ],
                   ),
                 ),
-                const AgriStatusBadge(label: 'BUYER', tone: AgriTone.sky),
               ],
             ),
           ),
@@ -339,7 +346,7 @@ class _BuyerWorkspaceHome extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Pesanan COD Saya', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.heading)),
-                      Text('Pantau kesiapan tanaman & Kode Temu lokasi COD', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                      Text('Pantau pesanan & kode temu COD', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                     ],
                   ),
                 ),
@@ -369,8 +376,8 @@ class _BuyerWorkspaceHome extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Profil Akun & Keamanan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.heading)),
-                      Text('Perbarui nama, nomor HP & kata sandi akun', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                      Text('Profil & Keamanan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.heading)),
+                      Text('Ubah nama, nomor HP & password', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                     ],
                   ),
                 ),

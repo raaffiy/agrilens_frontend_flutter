@@ -60,15 +60,17 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
   void _openAskModal() {
     final contentCtrl = TextEditingController();
     bool submitting = false;
+    String? sheetError;
 
     showAgriFormSheet(
       context,
-      title: 'Buat Pertanyaan Forum',
-      subtitle: 'Tanyakan kendala budidaya ke tim & komunitas',
+      title: 'Tanya Forum',
+      subtitle: 'Tanyakan kendala budidaya tanaman',
       builder: (sheetCtx) => StatefulBuilder(
         builder: (_, setModalState) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            AgriSheetErrorBanner(error: sheetError),
             TextField(
               controller: contentCtrl,
               maxLines: 4,
@@ -92,8 +94,14 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
                     onPressed: submitting
                         ? null
                         : () async {
-                            if (contentCtrl.text.trim().isEmpty) return;
-                            setModalState(() => submitting = true);
+                            if (contentCtrl.text.trim().isEmpty) {
+                              setModalState(() => sheetError = 'Detail pertanyaan tidak boleh kosong.');
+                              return;
+                            }
+                            setModalState(() {
+                              submitting = true;
+                              sheetError = null;
+                            });
                             try {
                               await context.read<AppState>().api.postJson('/api/discussions', {
                                 'content': contentCtrl.text.trim(),
@@ -105,8 +113,10 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
                                 _loadAll();
                               }
                             } catch (e) {
-                              if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                              setModalState(() => submitting = false);
+                              setModalState(() {
+                                submitting = false;
+                                sheetError = e.toString();
+                              });
                             }
                           },
                     child: Text(submitting ? 'Mengirim...' : 'Kirim Pertanyaan'),
@@ -124,7 +134,7 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AgriGlassAppBar(
-        title: 'Edukasi, Berita & Forum',
+        title: 'Edukasi & Forum',
         bottom: TabBar(
           controller: _tabCtrl,
           labelColor: AppColors.primary,
@@ -173,9 +183,9 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
             value: _moduleCat,
             onChanged: (v) => setState(() => _moduleCat = v),
             options: const [
-              AgriFilterOption(value: 'Semua', label: 'Semua Modul'),
+              AgriFilterOption(value: 'Semua', label: 'Semua'),
               AgriFilterOption(value: 'Panduan Menanam', label: 'Panduan Menanam'),
-              AgriFilterOption(value: 'Panduan Membuat Pupuk', label: 'Pembuatan Pupuk'),
+              AgriFilterOption(value: 'Panduan Membuat Pupuk', label: 'Buat Pupuk'),
             ],
           ),
           const SizedBox(height: 14),
@@ -249,13 +259,13 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
                               m['short_desc']?.toString().isNotEmpty == true
                                   ? m['short_desc'].toString()
                                   : (m['long_desc']?.toString() ?? ''),
-                              maxLines: 2,
+                              maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
                             ),
                             const SizedBox(height: 8),
                             const Text(
-                              'Baca Panduan →',
+                              'Baca →',
                               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary),
                             ),
                           ],
@@ -307,10 +317,13 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
+                              Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 8,
+                                runSpacing: 6,
                                 children: [
                                   AgriStatusBadge(label: item['category']?.toString() ?? 'Berita', tone: tone),
-                                  const Spacer(),
                                   Text(
                                     AppConfig.formatDate(item['post_date']?.toString()),
                                     style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
@@ -325,7 +338,7 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
                               const SizedBox(height: 4),
                               Text(
                                 item['long_desc']?.toString() ?? '',
-                                maxLines: 2,
+                                maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
                               ),
@@ -395,13 +408,16 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 6,
                         children: [
                           AgriStatusBadge(
-                            label: hasAnswer ? 'Terjawab Admin' : 'Menunggu Jawaban',
+                            label: hasAnswer ? 'Terjawab' : 'Menunggu',
                             tone: hasAnswer ? AgriTone.green : AgriTone.amber,
                           ),
-                          const Spacer(),
                           Text(
                             AppConfig.formatDate(item['created_at']?.toString()),
                             style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
@@ -441,7 +457,7 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                isOpen ? 'Sembunyikan Jawaban' : 'Lihat Jawaban Admin',
+                                isOpen ? 'Tutup Jawaban' : 'Lihat Jawaban',
                                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primary),
                               ),
                             ],
@@ -509,10 +525,19 @@ class _ModuleDetailScreenState extends State<ModuleDetailScreen> {
     try {
       final res = await context.read<AppState>().api.get('/api/modules/${widget.moduleId}');
       if (mounted && res is Map) {
-        setState(() => _module = Map<String, dynamic>.from(res));
+        setState(() {
+          _module = Map<String, dynamic>.from(res);
+          _loading = false;
+        });
+        return;
       }
-    } catch (_) {} finally {
-      if (mounted) setState(() => _loading = false);
+    } catch (_) {}
+    if (mounted) {
+      final fallback = widget.allModules.where((m) => (m['id'] as num?)?.toInt() == widget.moduleId);
+      setState(() {
+        if (fallback.isNotEmpty) _module = fallback.first;
+        _loading = false;
+      });
     }
   }
 
@@ -556,9 +581,20 @@ class _ModuleDetailScreenState extends State<ModuleDetailScreen> {
                         ),
                         if (videoId != null)
                           ElevatedButton.icon(
-                            onPressed: () {
+                            onPressed: () async {
                               final uri = Uri.tryParse(m['image'].toString());
-                              if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication);
+                              if (uri != null) {
+                                try {
+                                  final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                  if (!launched && context.mounted) {
+                                    showAgriToast(context, 'Tidak dapat membuka tautan YouTube.', tone: AgriTone.amber);
+                                  }
+                                } catch (_) {
+                                  if (context.mounted) {
+                                    showAgriToast(context, 'Tidak dapat membuka tautan YouTube.', tone: AgriTone.amber);
+                                  }
+                                }
+                              }
                             },
                             style: ElevatedButton.styleFrom(backgroundColor: AppColors.roseText),
                             icon: const Icon(Icons.play_arrow_rounded),
@@ -615,10 +651,19 @@ class _NewsDetailScreenState extends State<NewsDetailScreen> {
     try {
       final res = await context.read<AppState>().api.get('/api/news/${widget.newsId}');
       if (mounted && res is Map) {
-        setState(() => _news = Map<String, dynamic>.from(res));
+        setState(() {
+          _news = Map<String, dynamic>.from(res);
+          _loading = false;
+        });
+        return;
       }
-    } catch (_) {} finally {
-      if (mounted) setState(() => _loading = false);
+    } catch (_) {}
+    if (mounted) {
+      final fallback = widget.allNews.where((n) => (n['id'] as num?)?.toInt() == widget.newsId);
+      setState(() {
+        if (fallback.isNotEmpty) _news = fallback.first;
+        _loading = false;
+      });
     }
   }
 
@@ -640,13 +685,15 @@ class _NewsDetailScreenState extends State<NewsDetailScreen> {
                       borderRadius: BorderRadius.circular(18),
                     ),
                     const SizedBox(height: 14),
-                    Row(
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         AgriStatusBadge(
                           label: n['category']?.toString() ?? 'Berita',
                           tone: _newsTone(n['category']?.toString()),
                         ),
-                        const SizedBox(width: 10),
                         Text(
                           AppConfig.formatDate(n['post_date']?.toString()),
                           style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),

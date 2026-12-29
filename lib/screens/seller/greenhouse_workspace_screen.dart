@@ -104,6 +104,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
     File? imageFile;
     final existingImage = editing?['image']?.toString() ?? '';
     String? imageError;
+    String? sheetError;
     bool saving = false;
 
     showAgriFormSheet(
@@ -135,13 +136,14 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              AgriSheetErrorBanner(error: sheetError),
               const Text(
-                'Upload Gambar Greenhouse *',
+                'Foto Greenhouse *',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.heading),
               ),
               const SizedBox(height: 3),
               const Text(
-                'Wajib untuk preview unit & persiapan live stream (JPG/PNG/WEBP, maks. 5 MB).',
+                'JPG/PNG/WEBP, maks. 5 MB',
                 style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.35),
               ),
               const SizedBox(height: 8),
@@ -295,16 +297,21 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                     ? null
                     : () async {
                         if (nameCtrl.text.trim().isEmpty || locCtrl.text.trim().isEmpty) {
-                          showAgriToast(context, 'Nama dan lokasi wajib diisi.', tone: AgriTone.amber);
+                          setModalState(() => sheetError = 'Nama dan lokasi greenhouse wajib diisi.');
                           return;
                         }
                         if (imageFile == null && existingImage.isEmpty) {
-                          setModalState(() => imageError = 'Gambar Unit Greenhouse wajib diunggah.');
-                          showAgriToast(context, 'Gambar Unit Greenhouse wajib diunggah.', tone: AgriTone.amber);
+                          setModalState(() {
+                            imageError = 'Gambar Unit Greenhouse wajib diunggah.';
+                            sheetError = 'Gambar Unit Greenhouse wajib diunggah.';
+                          });
                           return;
                         }
 
-                        setModalState(() => saving = true);
+                        setModalState(() {
+                          saving = true;
+                          sheetError = null;
+                        });
                         try {
                           final fields = <String, String>{
                             'name': nameCtrl.text.trim(),
@@ -315,13 +322,14 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                             'target_ph_min': pMinCtrl.text.trim().isEmpty ? '5.5' : pMinCtrl.text.trim(),
                             'target_ph_max': pMaxCtrl.text.trim().isEmpty ? '7.0' : pMaxCtrl.text.trim(),
                           };
-                          final api = context.read<AppState>().api;
-                          final res = await api.postMultipart(
+                          final app = context.read<AppState>();
+                          final res = await app.api.postMultipart(
                             editing != null ? '/api/greenhouses/${editing['id']}' : '/api/greenhouses',
                             fields: fields,
                             filePaths: imageFile != null ? {'image': imageFile!.path} : null,
                             methodOverride: editing != null ? 'PUT' : '',
                           );
+                          app.notifyDataChanged();
                           if (!sheetCtx.mounted) return;
                           Navigator.of(sheetCtx).pop();
                           if (res?['greenhouse']?['id'] != null) {
@@ -335,8 +343,10 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                             _fetchGreenhouses();
                           }
                         } catch (e) {
-                          if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                          setModalState(() => saving = false);
+                          setModalState(() {
+                            saving = false;
+                            sheetError = e.toString();
+                          });
                         }
                       },
                 child: Text(saving ? 'Menyimpan...' : 'Simpan Greenhouse'),
@@ -366,7 +376,9 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
     );
     if (ok != true || !mounted) return;
     try {
-      await context.read<AppState>().api.delete('/api/greenhouses/$id');
+      final app = context.read<AppState>();
+      await app.api.delete('/api/greenhouses/$id');
+      app.notifyDataChanged();
       if (mounted) {
         showAgriToast(context, 'Greenhouse dihapus.', tone: AgriTone.sky);
         _selectedId = null;
@@ -387,6 +399,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
     final notesCtrl = TextEditingController();
     File? photoFile;
     bool saving = false;
+    String? sheetError;
 
     showAgriFormSheet(
       context,
@@ -396,6 +409,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
         builder: (_, setModalState) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            AgriSheetErrorBanner(error: sheetError),
             TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Nama Tanaman *')),
             const SizedBox(height: 10),
             Row(
@@ -445,10 +459,17 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
               onPressed: saving
                   ? null
                   : () async {
-                      if (nameCtrl.text.trim().isEmpty || plantedCtrl.text.trim().isEmpty) return;
-                      setModalState(() => saving = true);
+                      if (nameCtrl.text.trim().isEmpty || plantedCtrl.text.trim().isEmpty) {
+                        setModalState(() => sheetError = 'Nama tanaman dan tanggal tanam wajib diisi.');
+                        return;
+                      }
+                      setModalState(() {
+                        saving = true;
+                        sheetError = null;
+                      });
                       try {
-                        await context.read<AppState>().api.postMultipart(
+                        final app = context.read<AppState>();
+                        await app.api.postMultipart(
                               '/api/greenhouses/$_selectedId/plants',
                               fields: {
                                 'name': nameCtrl.text.trim(),
@@ -460,6 +481,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                               },
                               filePaths: photoFile != null ? {'photo': photoFile!.path} : null,
                             );
+                        app.notifyDataChanged();
                         if (!sheetCtx.mounted) return;
                         Navigator.of(sheetCtx).pop();
                         if (mounted) {
@@ -467,8 +489,10 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                           _fetchDetail(_selectedId!);
                         }
                       } catch (e) {
-                        if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                        setModalState(() => saving = false);
+                        setModalState(() {
+                          saving = false;
+                          sheetError = e.toString();
+                        });
                       }
                     },
               child: Text(saving ? 'Menyimpan...' : 'Simpan Tanaman'),
@@ -481,7 +505,9 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
 
   Future<void> _deletePlant(int plantId) async {
     try {
-      await context.read<AppState>().api.delete('/api/plants/$plantId');
+      final app = context.read<AppState>();
+      await app.api.delete('/api/plants/$plantId');
+      app.notifyDataChanged();
       if (mounted && _selectedId != null) {
         showAgriToast(context, 'Tanaman dihapus.', tone: AgriTone.sky);
         _fetchDetail(_selectedId!);
@@ -498,6 +524,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
     String condition = 'sehat';
     File? photoFile;
     bool saving = false;
+    String? sheetError;
 
     showAgriFormSheet(
       context,
@@ -506,6 +533,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
         builder: (_, setModalState) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            AgriSheetErrorBanner(error: sheetError),
             Row(
               children: [
                 Expanded(
@@ -528,6 +556,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: condition,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Kondisi Tanaman'),
               items: const [
                 DropdownMenuItem(value: 'sehat', child: Text('Sehat')),
@@ -552,7 +581,10 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
               onPressed: saving
                   ? null
                   : () async {
-                      setModalState(() => saving = true);
+                      setModalState(() {
+                        saving = true;
+                        sheetError = null;
+                      });
                       try {
                         await context.read<AppState>().api.postMultipart(
                               '/api/plants/${plant['id']}/growth-logs',
@@ -571,8 +603,10 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                           _fetchDetail(_selectedId!);
                         }
                       } catch (e) {
-                        if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                        setModalState(() => saving = false);
+                        setModalState(() {
+                          saving = false;
+                          sheetError = e.toString();
+                        });
                       }
                     },
               child: Text(saving ? 'Menyimpan...' : 'Simpan Perkembangan'),
@@ -608,8 +642,11 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 6,
                         children: [
                           AgriStatusBadge(
                             label: cond,
@@ -684,6 +721,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
     final dateCtrl = TextEditingController(text: DateTime.now().toIso8601String().split('T').first);
     final dosageCtrl = TextEditingController();
     bool saving = false;
+    String? sheetError;
 
     showAgriFormSheet(
       context,
@@ -692,8 +730,10 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
         builder: (_, setModalState) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            AgriSheetErrorBanner(error: sheetError),
             DropdownButtonFormField<String>(
               initialValue: careType,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Jenis Perawatan'),
               items: const [
                 DropdownMenuItem(value: 'watering', child: Text('Penyiraman')),
@@ -731,7 +771,14 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
               onPressed: saving
                   ? null
                   : () async {
-                      setModalState(() => saving = true);
+                      if (titleCtrl.text.trim().isEmpty || dateCtrl.text.trim().isEmpty) {
+                        setModalState(() => sheetError = 'Judul dan tanggal mulai jadwal wajib diisi.');
+                        return;
+                      }
+                      setModalState(() {
+                        saving = true;
+                        sheetError = null;
+                      });
                       try {
                         await context.read<AppState>().api.postJson('/api/plants/${plant['id']}/care-schedules', {
                           'care_type': careType,
@@ -747,8 +794,10 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                           _fetchDetail(_selectedId!);
                         }
                       } catch (e) {
-                        if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                        setModalState(() => saving = false);
+                        setModalState(() {
+                          saving = false;
+                          sheetError = e.toString();
+                        });
                       }
                     },
               child: Text(saving ? 'Menyimpan...' : 'Simpan Jadwal'),
@@ -795,6 +844,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
     String status = 'scheduled';
     final notesCtrl = TextEditingController();
     bool saving = false;
+    String? sheetError;
 
     showAgriFormSheet(
       context,
@@ -803,6 +853,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
         builder: (_, setModalState) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            AgriSheetErrorBanner(error: sheetError),
             TextField(controller: schedCtrl, decoration: const InputDecoration(labelText: 'Jadwal Panen (YYYY-MM-DD)')),
             const SizedBox(height: 10),
             Row(
@@ -824,6 +875,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     initialValue: grade,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Kualitas'),
                     items: const [
                       DropdownMenuItem(value: 'A', child: Text('Grade A')),
@@ -837,6 +889,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     initialValue: status,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Status'),
                     items: const [
                       DropdownMenuItem(value: 'scheduled', child: Text('Terjadwal')),
@@ -854,11 +907,19 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
               onPressed: saving
                   ? null
                   : () async {
-                      setModalState(() => saving = true);
+                      final parsedQty = double.tryParse(qtyCtrl.text.trim());
+                      if (schedCtrl.text.trim().isEmpty || parsedQty == null || parsedQty <= 0) {
+                        setModalState(() => sheetError = 'Tanggal panen dan jumlah hasil yang valid wajib diisi.');
+                        return;
+                      }
+                      setModalState(() {
+                        saving = true;
+                        sheetError = null;
+                      });
                       try {
                         await context.read<AppState>().api.postJson('/api/plants/${plant['id']}/harvests', {
                           'scheduled_date': schedCtrl.text.trim(),
-                          'quantity': double.tryParse(qtyCtrl.text) ?? 1,
+                          'quantity': parsedQty,
                           'unit': unitCtrl.text.trim().isEmpty ? 'kg' : unitCtrl.text.trim(),
                           'quality_grade': grade,
                           'status': status,
@@ -871,8 +932,10 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                           _fetchDetail(_selectedId!);
                         }
                       } catch (e) {
-                        if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                        setModalState(() => saving = false);
+                        setModalState(() {
+                          saving = false;
+                          sheetError = e.toString();
+                        });
                       }
                     },
               child: Text(saving ? 'Menyimpan...' : 'Simpan Data Panen'),
@@ -905,6 +968,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
       text: 'Hasil budidaya ${plant['name']} dari ${_detail?['name'] ?? 'greenhouse'}. Kondisi sehat & segar.',
     );
     bool saving = false;
+    String? sheetError;
 
     showAgriFormSheet(
       context,
@@ -914,10 +978,12 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
         builder: (_, setModalState) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            AgriSheetErrorBanner(error: sheetError),
             TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Nama Produk')),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: category,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Kategori'),
               items: const [
                 DropdownMenuItem(value: 'Sayuran Segar', child: Text('Sayuran Segar')),
@@ -956,24 +1022,45 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
               onPressed: saving
                   ? null
                   : () async {
-                      setModalState(() => saving = true);
+                      if (nameCtrl.text.trim().isEmpty || descCtrl.text.trim().isEmpty) {
+                        setModalState(() => sheetError = 'Nama dan deskripsi produk wajib diisi.');
+                        return;
+                      }
+                      final parsedPrice = int.tryParse(priceCtrl.text.trim());
+                      final parsedStock = int.tryParse(stockCtrl.text.trim());
+                      if (parsedPrice == null || parsedPrice <= 0) {
+                        setModalState(() => sheetError = 'Harga produk harus lebih dari 0.');
+                        return;
+                      }
+                      if (parsedStock == null || parsedStock < 1) {
+                        setModalState(() => sheetError = 'Stok awal minimal 1.');
+                        return;
+                      }
+                      setModalState(() {
+                        saving = true;
+                        sheetError = null;
+                      });
                       try {
-                        await context.read<AppState>().api.postJson('/api/seller/products', {
+                        final app = context.read<AppState>();
+                        await app.api.postJson('/api/seller/products', {
                           'greenhouse_plant_id': plant['id'],
                           'name': nameCtrl.text.trim(),
                           'category': category,
                           'description': descCtrl.text.trim(),
-                          'price': int.tryParse(priceCtrl.text) ?? 15000,
-                          'stock': int.tryParse(stockCtrl.text) ?? 10,
+                          'price': parsedPrice,
+                          'stock': parsedStock,
                           'unit': unitCtrl.text.trim().isEmpty ? 'pack' : unitCtrl.text.trim(),
                           if ((plant['photo']?.toString() ?? '').isNotEmpty) 'image': plant['photo'].toString(),
                         });
+                        app.notifyDataChanged();
                         if (!sheetCtx.mounted) return;
                         Navigator.of(sheetCtx).pop();
                         if (mounted) showAgriToast(context, 'Produk berhasil dipublikasikan ke Marketplace!');
                       } catch (e) {
-                        if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                        setModalState(() => saving = false);
+                        setModalState(() {
+                          saving = false;
+                          sheetError = e.toString();
+                        });
                       }
                     },
               child: Text(saving ? 'Mempublikasikan...' : 'Publikasikan Produk'),
@@ -992,7 +1079,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
 
     return Scaffold(
       appBar: AgriGlassAppBar(
-        title: 'Greenhouse Management',
+        title: 'Greenhouse',
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 10),
@@ -1089,7 +1176,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                                     left: 10,
                                     top: 10,
                                     child: AgriStatusBadge(
-                                      label: 'Preview Kondisi • Siap Live Stream',
+                                      label: 'Siap Live Stream',
                                       tone: AgriTone.green,
                                       icon: Icons.videocam_outlined,
                                     ),
@@ -1128,8 +1215,6 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                                       children: [
                                         Text(
                                           _detail!['name']?.toString() ?? '-',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
                                             color: Colors.white,
                                             fontSize: 14.5,
@@ -1138,8 +1223,6 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                                         ),
                                         Text(
                                           _detail!['location']?.toString() ?? '-',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             color: Colors.white.withValues(alpha: 0.85),
                                             fontSize: 11.5,
@@ -1172,11 +1255,11 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Unit ini belum memiliki gambar preview',
+                                        'Belum ada foto unit',
                                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.heading),
                                       ),
                                       Text(
-                                        'Unggah gambar kondisi untuk persiapan fitur live streaming.',
+                                        'Unggah foto kondisi greenhouse.',
                                         style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
                                       ),
                                     ],
@@ -1222,18 +1305,26 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                                 style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                               ),
                               const SizedBox(height: 10),
-                              Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: AppColors.background,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                child: Text(
-                                  'Target Optimal: Suhu ${_detail!['target_temp_min']}–${_detail!['target_temp_max']}°C • Kelembapan ${_detail!['target_humidity_min']}–${_detail!['target_humidity_max']}% • pH ${_detail!['target_ph_min']}–${_detail!['target_ph_max']}',
-                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.primary),
-                                ),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  AgriStatusBadge(
+                                    label: 'Suhu ${_detail!['target_temp_min'] ?? '-'}–${_detail!['target_temp_max'] ?? '-'}°C',
+                                    tone: AgriTone.amber,
+                                    icon: Icons.thermostat_outlined,
+                                  ),
+                                  AgriStatusBadge(
+                                    label: 'Lembap ${_detail!['target_humidity_min'] ?? '-'}–${_detail!['target_humidity_max'] ?? '-'}%',
+                                    tone: AgriTone.sky,
+                                    icon: Icons.water_drop_outlined,
+                                  ),
+                                  AgriStatusBadge(
+                                    label: 'pH ${_detail!['target_ph_min'] ?? '-'}–${_detail!['target_ph_max'] ?? '-'}',
+                                    tone: AgriTone.green,
+                                    icon: Icons.science_outlined,
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 12),
                               AgriFilterChips<String>(
@@ -1269,10 +1360,13 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Batch Tanaman (${plants.length})',
-              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColors.heading),
+            Expanded(
+              child: Text(
+                'Batch Tanaman (${plants.length})',
+                style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColors.heading),
+              ),
             ),
+            const SizedBox(width: 8),
             ElevatedButton.icon(
               onPressed: _openAddPlantModal,
               icon: const Icon(Icons.add_rounded, size: 17),
@@ -1355,7 +1449,10 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                           child: ElevatedButton.icon(
                             onPressed: () => _openGrowthModal(p),
                             icon: const Icon(Icons.trending_up_rounded, size: 16),
-                            label: const Text('Catat Growth', style: TextStyle(fontSize: 12)),
+                            label: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text('Catat Growth', style: TextStyle(fontSize: 12)),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -1363,7 +1460,10 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                           child: OutlinedButton.icon(
                             onPressed: () => _openGrowthHistory(p),
                             icon: const Icon(Icons.history_rounded, size: 16),
-                            label: Text('Riwayat (${growthLogs.length})', style: const TextStyle(fontSize: 12)),
+                            label: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text('Riwayat (${growthLogs.length})', style: const TextStyle(fontSize: 12)),
+                            ),
                           ),
                         ),
                       ],
@@ -1390,10 +1490,11 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                 children: [
                   const Expanded(
                     child: Text(
-                      'Catat Kondisi Lingkungan (Manual)',
+                      'Catat Lingkungan',
                       style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.heading),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   const AgriStatusBadge(label: 'Siap IoT', tone: AgriTone.sky, icon: Icons.sensors_rounded),
                 ],
               ),
@@ -1449,7 +1550,7 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                 child: ElevatedButton.icon(
                   onPressed: _savingEnv ? null : _recordEnvironment,
                   icon: const Icon(Icons.thermostat_rounded, size: 18),
-                  label: Text(_savingEnv ? 'Menyimpan...' : 'Simpan & Evaluasi Lingkungan'),
+                  label: Text(_savingEnv ? 'Menyimpan...' : 'Simpan Lingkungan'),
                 ),
               ),
             ],
@@ -1475,8 +1576,11 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 6,
                         children: [
                           AgriStatusBadge(
                             label: log['source'] == 'iot_sensor' ? 'IoT Sensor' : 'Input Manual',
@@ -1542,7 +1646,6 @@ class _GreenhouseWorkspaceScreenState extends State<GreenhouseWorkspaceScreen> {
                           Expanded(
                             child: Text(
                               rec['plant']['name'].toString(),
-                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.primary),
                             ),
                           ),

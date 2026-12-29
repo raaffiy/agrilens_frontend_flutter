@@ -55,6 +55,13 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     }
   }
 
+  Future<void> _openSubScreen(Widget page) async {
+    await Navigator.of(context).push(agriFadeRoute(page));
+    if (mounted) {
+      await _load();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
@@ -87,6 +94,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             AgriCard(
               padding: const EdgeInsets.all(16),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
                     width: 48,
@@ -112,10 +120,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                           app.user?['email']?.toString() ?? '-',
                           style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                         ),
+                        const SizedBox(height: 6),
+                        const AgriStatusBadge(label: 'Terverifikasi', tone: AgriTone.green),
                       ],
                     ),
                   ),
-                  const AgriStatusBadge(label: 'Terverifikasi', tone: AgriTone.green),
                 ],
               ),
             ),
@@ -128,58 +137,54 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColors.heading),
             ),
             const SizedBox(height: 10),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _MenuTile(
-                      icon: Icons.park_outlined,
-                      title: 'Greenhouse Saya',
-                      sub: 'Tanaman, IoT, Perawatan',
-                      tone: AgriTone.green,
-                      onTap: () => Navigator.of(context).push(agriFadeRoute(const GreenhouseWorkspaceScreen())),
-                    ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _MenuTile(
+                    icon: Icons.park_outlined,
+                    title: 'Greenhouse Saya',
+                    sub: 'Tanaman & IoT',
+                    tone: AgriTone.green,
+                    onTap: () => _openSubScreen(const GreenhouseWorkspaceScreen()),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _MenuTile(
-                      icon: Icons.inventory_2_outlined,
-                      title: 'Produk Tanaman',
-                      sub: '${_products.length} produk di toko',
-                      tone: AgriTone.sky,
-                      onTap: () => Navigator.of(context).push(agriFadeRoute(const SellerProductsScreen())),
-                    ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _MenuTile(
+                    icon: Icons.inventory_2_outlined,
+                    title: 'Produk Tanaman',
+                    sub: '${_products.length} produk aktif',
+                    tone: AgriTone.sky,
+                    onTap: () => _openSubScreen(const SellerProductsScreen()),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _MenuTile(
-                      icon: Icons.assignment_outlined,
-                      title: 'Pesanan COD',
-                      sub: '${activeOrders.length} pesanan aktif',
-                      tone: AgriTone.indigo,
-                      onTap: () => Navigator.of(context).push(agriFadeRoute(const SellerOrdersScreen())),
-                    ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _MenuTile(
+                    icon: Icons.assignment_outlined,
+                    title: 'Pesanan COD',
+                    sub: '${activeOrders.length} pesanan',
+                    tone: AgriTone.indigo,
+                    onTap: () => _openSubScreen(const SellerOrdersScreen()),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _MenuTile(
-                      icon: Icons.person_outline_rounded,
-                      title: 'Profil Akun',
-                      sub: 'Info akun, toko & COD',
-                      tone: AgriTone.teal,
-                      onTap: () => Navigator.of(context).push(agriFadeRoute(const SellerProfileScreen())),
-                    ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _MenuTile(
+                    icon: Icons.person_outline_rounded,
+                    title: 'Profil Akun',
+                    sub: 'Akun & toko',
+                    tone: AgriTone.teal,
+                    onTap: () => _openSubScreen(const SellerProfileScreen()),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
 
             const SizedBox(height: 14),
@@ -195,12 +200,13 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               const AgriSkeletonBox(height: 92),
             ] else ...[
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: AgriStatCard(
                       label: 'Unit Greenhouse',
                       value: '${_greenhouses.length}',
-                      sub: 'Dikelola Seller',
+                      sub: 'Unit aktif',
                       icon: Icons.park_outlined,
                       tone: AgriTone.green,
                     ),
@@ -210,7 +216,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     child: AgriStatCard(
                       label: 'Batch Tanaman',
                       value: '$totalPlants',
-                      sub: 'Periode tanam',
+                      sub: 'Total batch',
                       icon: Icons.eco_outlined,
                       tone: AgriTone.teal,
                     ),
@@ -219,12 +225,13 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               ),
               const SizedBox(height: 10),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: AgriStatCard(
-                      label: 'Rekomendasi Aktif',
+                      label: 'Peringatan',
                       value: '$totalAlerts',
-                      sub: 'Belum diselesaikan',
+                      sub: 'Perlu tindakan',
                       icon: Icons.warning_amber_rounded,
                       tone: AgriTone.amber,
                     ),
@@ -234,7 +241,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     child: AgriStatCard(
                       label: 'Produk Toko',
                       value: '${_products.length}',
-                      sub: 'Etalase Marketplace',
+                      sub: 'Di etalase',
                       icon: Icons.inventory_2_outlined,
                       tone: AgriTone.sky,
                     ),
@@ -243,17 +250,17 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               ),
               const SizedBox(height: 10),
               AgriStatCard(
-                label: 'Pesanan COD Berjalan',
+                label: 'Pesanan COD Aktif',
                 value: '${activeOrders.length}',
-                sub: 'Menunggu serah terima di area Telkom University',
+                sub: 'Menunggu serah terima COD',
                 icon: Icons.assignment_outlined,
                 tone: AgriTone.indigo,
               ),
               const SizedBox(height: 10),
               AgriStatCard(
-                label: 'Pendapatan COD Selesai',
+                label: 'Pendapatan COD',
                 value: AppConfig.formatRupiah(revenue),
-                sub: 'Total transaksi COD yang telah dibayar',
+                sub: 'Total transaksi lunas',
                 icon: Icons.payments_outlined,
                 tone: AgriTone.green,
               ),
@@ -280,11 +287,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Visual Unit Greenhouse',
+                                'Unit Greenhouse',
                                 style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.heading),
                               ),
                               Text(
-                                'Preview kondisi blok & persiapan live streaming',
+                                'Preview unit & live stream',
                                 style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
                               ),
                             ],
@@ -329,7 +336,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                         padding: EdgeInsets.symmetric(vertical: 16),
                         child: Center(
                           child: Text(
-                            'Belum ada unit greenhouse. Tambahkan di menu Greenhouse.',
+                            'Belum ada unit greenhouse.',
                             style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                           ),
                         ),
@@ -408,14 +415,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                                   children: [
                                     Text(
                                       activeGh['name']?.toString() ?? '-',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
                                     ),
                                     Text(
                                       activeGh['location']?.toString() ?? '-',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11),
                                     ),
                                   ],
@@ -443,7 +446,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                               ),
                               const SizedBox(height: 2),
                               const Text(
-                                'Belum ada gambar unit. Unggah di menu Greenhouse.',
+                                'Belum ada foto unit.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
                               ),
@@ -509,8 +512,9 @@ class _MenuTile extends StatelessWidget {
             child: Icon(icon, color: fg, size: 19),
           ),
           const SizedBox(height: 10),
-          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.heading)),
-          Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.heading, height: 1.2)),
+          const SizedBox(height: 2),
+          Text(sub, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.25)),
         ],
       ),
     );

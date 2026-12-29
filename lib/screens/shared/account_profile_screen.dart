@@ -8,6 +8,7 @@ void showChangePasswordSheet(BuildContext context) {
   final oldCtrl = TextEditingController();
   final newCtrl = TextEditingController();
   bool submitting = false;
+  String? sheetError;
 
   showAgriFormSheet(
     context,
@@ -17,6 +18,7 @@ void showChangePasswordSheet(BuildContext context) {
       builder: (_, setModalState) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          AgriSheetErrorBanner(error: sheetError),
           TextField(
             controller: oldCtrl,
             obscureText: true,
@@ -46,11 +48,18 @@ void showChangePasswordSheet(BuildContext context) {
                   onPressed: submitting
                       ? null
                       : () async {
-                          if (newCtrl.text.length < 8) {
-                            showAgriToast(context, 'Password baru minimal 8 karakter.', tone: AgriTone.amber);
+                          if (oldCtrl.text.isEmpty) {
+                            setModalState(() => sheetError = 'Password lama wajib diisi.');
                             return;
                           }
-                          setModalState(() => submitting = true);
+                          if (newCtrl.text.length < 8) {
+                            setModalState(() => sheetError = 'Password baru minimal 8 karakter.');
+                            return;
+                          }
+                          setModalState(() {
+                            submitting = true;
+                            sheetError = null;
+                          });
                           try {
                             await context.read<AppState>().api.postJson('/api/update-password', {
                               'old_password': oldCtrl.text,
@@ -60,8 +69,10 @@ void showChangePasswordSheet(BuildContext context) {
                             Navigator.of(sheetCtx).pop();
                             if (context.mounted) showAgriToast(context, 'Password berhasil diperbarui.');
                           } catch (e) {
-                            if (context.mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
-                            setModalState(() => submitting = false);
+                            setModalState(() {
+                              submitting = false;
+                              sheetError = e.toString();
+                            });
                           }
                         },
                   child: Text(submitting ? 'Menyimpan...' : 'Simpan Password'),
@@ -104,6 +115,10 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
   }
 
   Future<void> _save() async {
+    if (_namaCtrl.text.trim().isEmpty) {
+      showAgriToast(context, 'Nama lengkap wajib diisi.', tone: AgriTone.amber);
+      return;
+    }
     final app = context.read<AppState>();
     setState(() => _saving = true);
     try {

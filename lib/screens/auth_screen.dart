@@ -58,6 +58,11 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _submitLogin() async {
     setState(() => _error = '');
+    final email = _emailCtrl.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _error = 'Masukkan alamat email yang valid.');
+      return;
+    }
     if (_passwordCtrl.text.length < 8) {
       setState(() => _error = 'Password minimal 8 karakter.');
       return;
@@ -67,9 +72,13 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _submitting = true);
     try {
       final res = await app.api.postJson('/api/login', {
-        'email': _emailCtrl.text.trim(),
+        'email': email,
         'password': _passwordCtrl.text,
       });
+
+      if (res is! Map || res['token'] == null || res['user'] is! Map) {
+        throw Exception('Respons login tidak valid.');
+      }
 
       await app.loginAuth(
         res['token'].toString(),
@@ -89,18 +98,26 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _submitRegister() async {
     setState(() => _error = '');
+    final nama = _namaCtrl.text.trim();
+    final email = _emailCtrl.text.trim();
+    if (nama.isEmpty) {
+      setState(() => _error = 'Nama lengkap wajib diisi.');
+      return;
+    }
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _error = 'Masukkan alamat email yang valid.');
+      return;
+    }
     if (_passwordCtrl.text.length < 8) {
       setState(() => _error = 'Password minimal 8 karakter.');
       return;
     }
 
     if (_role == 'seller') {
-      if (_namaCtrl.text.trim().isEmpty ||
-          _phoneCtrl.text.trim().isEmpty ||
+      if (_phoneCtrl.text.trim().isEmpty ||
           _storeNameCtrl.text.trim().isEmpty ||
           _addressCtrl.text.trim().isEmpty ||
-          _bioCtrl.text.trim().isEmpty ||
-          _emailCtrl.text.trim().isEmpty) {
+          _bioCtrl.text.trim().isEmpty) {
         setState(() => _error = 'Seluruh data wajib pendaftaran akun Seller harus diisi.');
         return;
       }
@@ -118,8 +135,8 @@ class _AuthScreenState extends State<AuthScreen> {
         res = await app.api.postMultipart(
           '/api/register',
           fields: {
-            'nama': _namaCtrl.text.trim(),
-            'email': _emailCtrl.text.trim(),
+            'nama': nama,
+            'email': email,
             'password': _passwordCtrl.text,
             'role': 'seller',
             'phone': _phoneCtrl.text.trim(),
@@ -131,12 +148,16 @@ class _AuthScreenState extends State<AuthScreen> {
         );
       } else {
         res = await app.api.postJson('/api/register', {
-          'nama': _namaCtrl.text.trim(),
-          'email': _emailCtrl.text.trim(),
+          'nama': nama,
+          'email': email,
           'password': _passwordCtrl.text,
           'role': 'buyer',
           if (_phoneCtrl.text.trim().isNotEmpty) 'phone': _phoneCtrl.text.trim(),
         });
+      }
+
+      if (res is! Map || res['token'] == null || res['user'] is! Map) {
+        throw Exception('Respons pendaftaran tidak valid.');
       }
 
       await app.loginAuth(
@@ -206,10 +227,10 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SizedBox(height: 4),
                   Text(
                     _mode == 'login'
-                        ? 'Masuk sesuai role Admin, Seller, atau Buyer'
+                        ? 'Masuk sesuai role akun'
                         : _role == 'seller'
-                            ? 'Lengkapi formulir pengajuan akun Seller untuk diverifikasi Admin'
-                            : 'Daftar akun baru Buyer Marketplace AgriLens',
+                            ? 'Isi data toko untuk verifikasi'
+                            : 'Daftar akun Buyer',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
                   ),
@@ -271,6 +292,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     TextField(
                       controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
                         labelText: 'Email',
                         hintText: 'nama@email.com',
@@ -281,6 +303,10 @@ class _AuthScreenState extends State<AuthScreen> {
                     TextField(
                       controller: _passwordCtrl,
                       obscureText: !_showPassword,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) {
+                        if (!_submitting) _submitLogin();
+                      },
                       decoration: InputDecoration(
                         labelText: 'Password',
                         hintText: 'Minimal 8 karakter',
@@ -308,7 +334,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            'Akun Demo (Tap untuk isi cepat):',
+                            'Akun Demo (Tap untuk isi):',
                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.heading),
                           ),
                           const SizedBox(height: 6),
@@ -317,30 +343,33 @@ class _AuthScreenState extends State<AuthScreen> {
                             email: 'mraafi122@gmail.com',
                             pass: 'qweqweqwe',
                             color: AppColors.amberText,
-                            onTap: () {
+                            onTap: () => setState(() {
                               _emailCtrl.text = 'mraafi122@gmail.com';
                               _passwordCtrl.text = 'qweqweqwe';
-                            },
+                              _error = '';
+                            }),
                           ),
                           _DemoFillTile(
                             role: 'Seller',
                             email: 'seller@agrilens.test',
                             pass: 'password123',
                             color: AppColors.primary,
-                            onTap: () {
+                            onTap: () => setState(() {
                               _emailCtrl.text = 'seller@agrilens.test';
                               _passwordCtrl.text = 'password123';
-                            },
+                              _error = '';
+                            }),
                           ),
                           _DemoFillTile(
                             role: 'Buyer',
                             email: 'buyer@agrilens.test',
                             pass: 'password123',
                             color: AppColors.skyText,
-                            onTap: () {
+                            onTap: () => setState(() {
                               _emailCtrl.text = 'buyer@agrilens.test';
                               _passwordCtrl.text = 'password123';
-                            },
+                              _error = '';
+                            }),
                           ),
                         ],
                       ),
@@ -352,13 +381,14 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     const SizedBox(height: 8),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: _RoleOptionCard(
                             selected: _role == 'buyer',
                             icon: Icons.shopping_bag_outlined,
                             title: 'Buyer',
-                            subtitle: 'Beli tanaman COD area Telkom Univ',
+                            subtitle: 'Belanja COD kampus',
                             onTap: () => setState(() {
                               _role = 'buyer';
                               _error = '';
@@ -371,7 +401,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             selected: _role == 'seller',
                             icon: Icons.park_outlined,
                             title: 'Seller',
-                            subtitle: 'Kelola greenhouse & jual tanaman',
+                            subtitle: 'Kelola kebun & jual',
                             onTap: () => setState(() {
                               _role = 'seller';
                               _error = '';
@@ -382,19 +412,13 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     const SizedBox(height: 12),
                     if (_role == 'seller')
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.skyBg,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.skyBorder),
-                        ),
-                        child: const AgriPointItem(
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: AgriInfoBanner(
                           icon: Icons.verified_user_outlined,
-                          text: 'Perlu persetujuan Admin sebelum akses Seller & toko aktif.',
+                          title: 'Menunggu Admin',
+                          subtitle: 'Toko aktif setelah disetujui.',
                           tone: AgriTone.sky,
-                          textColor: AppColors.skyText,
                         ),
                       ),
                     TextField(
@@ -418,17 +442,17 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 10),
                       TextField(
                         controller: _addressCtrl,
-                        decoration: const InputDecoration(labelText: 'Alamat Greenhouse / Toko *'),
+                        decoration: const InputDecoration(labelText: 'Alamat Toko *'),
                       ),
                       const SizedBox(height: 10),
                       TextField(
                         controller: _bioCtrl,
                         maxLines: 3,
-                        decoration: const InputDecoration(labelText: 'Biografi / Deskripsi Toko *'),
+                        decoration: const InputDecoration(labelText: 'Deskripsi Toko *'),
                       ),
                       const SizedBox(height: 12),
                       const Text(
-                        'Logo / Foto Toko *',
+                        'Logo Toko *',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
                       ),
                       const SizedBox(height: 6),
@@ -606,19 +630,36 @@ class _DemoFillTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.border),
+        ),
         child: Row(
           children: [
-            Text('• $role: ', style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
-            Expanded(
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(999),
+              ),
               child: Text(
-                '$email / $pass',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: color),
+                role,
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: color),
               ),
             ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '$email • $pass',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.heading),
+              ),
+            ),
+            Icon(Icons.touch_app_outlined, size: 15, color: color),
           ],
         ),
       ),

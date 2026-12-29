@@ -70,6 +70,15 @@ class _SellerVerificationScreenState extends State<SellerVerificationScreen> {
   }
 
   Future<void> _resubmit() async {
+    if (_namaCtrl.text.trim().isEmpty ||
+        _phoneCtrl.text.trim().isEmpty ||
+        _storeCtrl.text.trim().isEmpty ||
+        _addressCtrl.text.trim().isEmpty ||
+        _bioCtrl.text.trim().isEmpty) {
+      showAgriToast(context, 'Seluruh data wajib pengajuan Seller harus diisi.', tone: AgriTone.amber);
+      return;
+    }
+
     final app = context.read<AppState>();
     setState(() => _submitting = true);
     try {
@@ -138,22 +147,23 @@ class _SellerVerificationScreenState extends State<SellerVerificationScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AgriStatusBadge(
-                    label: isRejected ? 'Pengajuan Ditolak' : 'Menunggu Verifikasi Admin',
+                    label: isRejected ? 'Ditolak' : 'Menunggu Verifikasi',
                     tone: isRejected ? AgriTone.rose : AgriTone.amber,
                     icon: isRejected ? Icons.cancel_outlined : Icons.schedule_rounded,
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    isRejected ? 'Perbaiki Data Pengajuan' : 'Pengajuan Sedang Diperiksa',
+                    isRejected ? 'Perbaiki Pengajuan' : 'Sedang Diperiksa',
                     style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: AppColors.heading),
                   ),
-                  const SizedBox(height: 8),
-                  AgriPointItem(
+                  const SizedBox(height: 10),
+                  AgriInfoBanner(
                     icon: isRejected ? Icons.edit_note_rounded : Icons.lock_clock_outlined,
                     tone: isRejected ? AgriTone.rose : AgriTone.amber,
-                    text: isRejected
-                        ? 'Tinjau alasan penolakan lalu kirim ulang pengajuan.'
-                        : 'Fitur greenhouse & Marketplace aktif setelah disetujui Admin.',
+                    title: isRejected ? 'Perlu Revisi' : 'Dalam Antrean',
+                    subtitle: isRejected
+                        ? 'Perbaiki data lalu kirim ulang.'
+                        : 'Aktif setelah disetujui Admin.',
                   ),
                   if (isRejected && (profile?['rejection_reason']?.toString() ?? '').isNotEmpty) ...[
                     const SizedBox(height: 12),

@@ -45,7 +45,7 @@ class _BuyerOrdersScreenState extends State<BuyerOrdersScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Batalkan Pesanan?'),
-        content: const Text('Pesanan yang dibatalkan akan mengembalikan stok ke toko Seller.'),
+        content: const Text('Stok akan dikembalikan ke toko Seller.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Tidak')),
           ElevatedButton(
@@ -92,6 +92,7 @@ class _BuyerOrdersScreenState extends State<BuyerOrdersScreen> {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: AgriStatCard(
@@ -114,7 +115,7 @@ class _BuyerOrdersScreenState extends State<BuyerOrdersScreen> {
             ),
             const SizedBox(height: 10),
             AgriStatCard(
-              label: 'Transaksi COD Selesai',
+              label: 'COD Selesai',
               value: '$doneCount',
               icon: Icons.payments_outlined,
               tone: AgriTone.sky,
@@ -141,7 +142,7 @@ class _BuyerOrdersScreenState extends State<BuyerOrdersScreen> {
               const AgriEmptyState(
                 icon: Icons.shopping_bag_outlined,
                 title: 'Belum ada pesanan',
-                description: 'Pilih tanaman di Marketplace untuk mulai pesan COD.',
+                description: 'Pesan tanaman di Marketplace.',
               )
             else
               ...filtered.map((order) {
@@ -158,8 +159,11 @@ class _BuyerOrdersScreenState extends State<BuyerOrdersScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
                           children: [
                             Text(
                               order['order_code']?.toString() ?? '-',
@@ -249,6 +253,7 @@ class _BuyerOrdersScreenState extends State<BuyerOrdersScreen> {
                                             style: const TextStyle(fontSize: 12.5, color: AppColors.heading),
                                           ),
                                         ),
+                                        const SizedBox(width: 8),
                                         Text(
                                           AppConfig.formatRupiah(item['subtotal'] as num?),
                                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
@@ -260,13 +265,19 @@ class _BuyerOrdersScreenState extends State<BuyerOrdersScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    'COD (${order['payment_status'] == 'paid' ? 'Lunas' : 'Bayar di Gate'})',
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary),
+                                  Expanded(
+                                    child: Text(
+                                      'COD • ${order['payment_status'] == 'paid' ? 'Lunas' : 'Bayar di Gate'}',
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary),
+                                    ),
                                   ),
-                                  Text(
-                                    AppConfig.formatRupiah(order['total_amount'] as num?),
-                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                  const SizedBox(width: 8),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      AppConfig.formatRupiah(order['total_amount'] as num?),
+                                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                    ),
                                   ),
                                 ],
                               ),

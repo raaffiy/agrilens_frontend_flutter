@@ -79,6 +79,15 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
   }
 
   Future<void> _save() async {
+    if (_namaCtrl.text.trim().isEmpty ||
+        _phoneCtrl.text.trim().isEmpty ||
+        _storeCtrl.text.trim().isEmpty ||
+        _addressCtrl.text.trim().isEmpty ||
+        _bioCtrl.text.trim().isEmpty) {
+      showAgriToast(context, 'Seluruh data pemilik dan toko wajib diisi.', tone: AgriTone.amber);
+      return;
+    }
+
     final app = context.read<AppState>();
     setState(() => _saving = true);
     try {
@@ -107,11 +116,16 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
         }
         await app.updateUser(mergedUser);
         if (mounted && storeRes?['seller_profile']?['logo'] != null) {
-          _logoUrl = storeRes['seller_profile']['logo'].toString();
-          _logoFile = null;
+          setState(() {
+            _logoUrl = storeRes['seller_profile']['logo'].toString();
+            _logoFile = null;
+          });
         }
       }
-      if (mounted) showAgriToast(context, 'Profil akun & toko Seller berhasil disimpan.');
+      if (mounted) {
+        setState(() {});
+        showAgriToast(context, 'Profil akun & toko Seller berhasil disimpan.');
+      }
     } catch (e) {
       if (mounted) showAgriToast(context, e.toString(), tone: AgriTone.rose);
     } finally {
@@ -178,7 +192,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                       TextField(
                         controller: _phoneCtrl,
                         keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(labelText: 'Nomor HP / WhatsApp (Kontak Utama & Toko)'),
+                        decoration: const InputDecoration(labelText: 'Nomor HP / WhatsApp'),
                       ),
                       const SizedBox(height: 10),
                       TextField(controller: _storeCtrl, decoration: const InputDecoration(labelText: 'Nama Toko')),
@@ -197,7 +211,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                       ),
                       const SizedBox(height: 16),
                       const Text(
-                        'Titik Lokasi Pertemuan COD yang Tersedia',
+                        'Titik COD Tersedia',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
                       ),
                       const SizedBox(height: 8),

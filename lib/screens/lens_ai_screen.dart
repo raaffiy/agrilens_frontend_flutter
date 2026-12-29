@@ -73,15 +73,39 @@ class _LensAiScreenState extends State<LensAiScreen> {
   bool _historyLoading = false;
   final Set<int> _openHistoryIds = {};
 
-  bool _loadedPlantsForUser = false;
+  dynamic _lastUserId;
+  int _lastDataVersion = -1;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final app = context.read<AppState>();
-    if (app.isVerifiedSeller && !_loadedPlantsForUser) {
-      _loadedPlantsForUser = true;
-      _loadUserPlants();
+    final app = context.watch<AppState>();
+    final userId = app.user?['id'];
+    final dataVersion = app.dataVersion;
+
+    if (userId != _lastUserId) {
+      _lastUserId = userId;
+      _lastDataVersion = dataVersion;
+      _linkedPlantId = null;
+      _userPlants = [];
+      _history = [];
+      if (app.isVerifiedSeller) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _loadUserPlants();
+        });
+      }
+      if (app.isLoggedIn && _activeTab == 'history') {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _loadHistory();
+        });
+      }
+    } else if (dataVersion != _lastDataVersion) {
+      _lastDataVersion = dataVersion;
+      if (app.isVerifiedSeller) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _loadUserPlants();
+        });
+      }
     }
   }
 
@@ -266,7 +290,7 @@ class _LensAiScreenState extends State<LensAiScreen> {
 
     final tabs = [
       const AgriFilterOption<String>(value: 'plant', label: 'AI Camera', icon: Icons.camera_alt_outlined),
-      const AgriFilterOption<String>(value: 'soil', label: 'Data Tanah Manual', icon: Icons.tune_rounded),
+      const AgriFilterOption<String>(value: 'soil', label: 'Tanah Manual', icon: Icons.tune_rounded),
       if (app.isLoggedIn)
         const AgriFilterOption<String>(value: 'history', label: 'Riwayat', icon: Icons.history_rounded),
     ];
@@ -274,7 +298,7 @@ class _LensAiScreenState extends State<LensAiScreen> {
     final effectiveTab = (!app.isLoggedIn && _activeTab == 'history') ? 'plant' : _activeTab;
 
     return Scaffold(
-      appBar: const AgriGlassAppBar(title: 'AI Camera & Media Tanah'),
+      appBar: const AgriGlassAppBar(title: 'AI Camera & Tanah'),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 14, 16, AgriLayout.bottomNavInset(context)),
         children: [
@@ -284,20 +308,31 @@ class _LensAiScreenState extends State<LensAiScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Diagnosa Tanaman & Media',
+                  'Diagnosa Tanaman',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.heading),
                 ),
-                const SizedBox(height: 8),
-                const AgriPointItem(
-                  icon: Icons.camera_alt_outlined,
-                  text: 'Foto daun/tanaman untuk cek penyakit & nutrisi',
-                  tone: AgriTone.green,
-                ),
-                const SizedBox(height: 6),
-                const AgriPointItem(
-                  icon: Icons.tune_rounded,
-                  text: 'Input manual tanah untuk rekomendasi tanaman',
-                  tone: AgriTone.sky,
+                const SizedBox(height: 10),
+                const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: AgriMiniFeatureTile(
+                        icon: Icons.camera_alt_outlined,
+                        title: 'AI Camera',
+                        subtitle: 'Cek kondisi daun',
+                        tone: AgriTone.green,
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: AgriMiniFeatureTile(
+                        icon: Icons.tune_rounded,
+                        title: 'Tanah Manual',
+                        subtitle: 'Rekomendasi tanam',
+                        tone: AgriTone.sky,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 AgriFilterChips<String>(
@@ -386,7 +421,7 @@ class _LensAiScreenState extends State<LensAiScreen> {
                       ),
                       const SizedBox(height: 10),
                       const Text(
-                        'Ambil atau unggah foto daun/tanaman',
+                        'Ambil foto daun/tanaman',
                         style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.heading),
                       ),
                     ],
@@ -396,12 +431,13 @@ class _LensAiScreenState extends State<LensAiScreen> {
               if (app.isVerifiedSeller && _userPlants.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 DropdownButtonFormField<int?>(
-                  initialValue: _linkedPlantId,
+                  initialValue: _userPlants.any((p) => p['id'] == _linkedPlantId) ? _linkedPlantId : null,
+                  isExpanded: true,
                   decoration: const InputDecoration(
-                    labelText: 'Tautkan ke Tanaman Greenhouse (Opsional)',
+                    labelText: 'Tanaman Greenhouse (Opsional)',
                   ),
                   items: [
-                    const DropdownMenuItem<int?>(value: null, child: Text('-- Tanpa Tautan Tanaman --')),
+                    const DropdownMenuItem<int?>(value: null, child: Text('-- Tanpa Tautan --')),
                     ..._userPlants.map(
                       (p) => DropdownMenuItem<int?>(
                         value: p['id'] as int,
@@ -482,33 +518,6 @@ class _LensAiScreenState extends State<LensAiScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.skyBg,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.skyBorder),
-          ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AgriPointItem(
-                icon: Icons.science_outlined,
-                text: 'Berdasarkan input manual (pH, tekstur, lembap, drainase, cahaya)',
-                tone: AgriTone.sky,
-                textColor: AppColors.skyText,
-              ),
-              SizedBox(height: 6),
-              AgriPointItem(
-                icon: Icons.photo_camera_outlined,
-                text: 'Foto tanah bersifat opsional untuk dokumentasi',
-                tone: AgriTone.sky,
-                textColor: AppColors.skyText,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
         AgriCard(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -517,9 +526,11 @@ class _LensAiScreenState extends State<LensAiScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'pH Tanah',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                  const Expanded(
+                    child: Text(
+                      'pH Tanah',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                    ),
                   ),
                   Text(
                     _soilPh.toStringAsFixed(1),
@@ -536,16 +547,37 @@ class _LensAiScreenState extends State<LensAiScreen> {
                 onChanged: (v) => setState(() => _soilPh = v),
               ),
               const Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Asam (3.5)', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
-                  Text('Netral (6.5–7.0)', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
-                  Text('Basa (9.0)', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text('Asam (3.5)', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
+                    ),
+                  ),
+                  SizedBox(width: 6),
+                  Expanded(
+                    flex: 2,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.center,
+                      child: Text('Netral (6.5–7.0)', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
+                    ),
+                  ),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text('Basa (9.0)', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
                 initialValue: _soilTexture,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Tekstur Tanah / Media'),
                 items: _textureLabels.entries
                     .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
@@ -555,6 +587,7 @@ class _LensAiScreenState extends State<LensAiScreen> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _soilMoisture,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Kelembapan Media'),
                 items: _moistureLabels.entries
                     .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
@@ -564,6 +597,7 @@ class _LensAiScreenState extends State<LensAiScreen> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _drainage,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Drainase'),
                 items: _drainageLabels.entries
                     .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
@@ -573,6 +607,7 @@ class _LensAiScreenState extends State<LensAiScreen> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _sunlight,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Paparan Cahaya'),
                 items: _sunlightLabels.entries
                     .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
@@ -589,7 +624,7 @@ class _LensAiScreenState extends State<LensAiScreen> {
               ),
               const SizedBox(height: 14),
               const Text(
-                'Foto Kondisi Tanah (Opsional — untuk dokumentasi riwayat)',
+                'Foto Tanah (Opsional)',
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 8),
@@ -635,7 +670,10 @@ class _LensAiScreenState extends State<LensAiScreen> {
                           child: OutlinedButton.icon(
                             onPressed: () => _pickSoilImage(ImageSource.camera),
                             icon: const Icon(Icons.camera_alt_outlined, size: 17, color: AppColors.primary),
-                            label: const Text('Foto Tanah', style: TextStyle(fontSize: 12.5)),
+                            label: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text('Foto Tanah', style: TextStyle(fontSize: 12.5)),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -643,7 +681,10 @@ class _LensAiScreenState extends State<LensAiScreen> {
                           child: OutlinedButton.icon(
                             onPressed: () => _pickSoilImage(ImageSource.gallery),
                             icon: const Icon(Icons.upload_file_outlined, size: 17, color: AppColors.primary),
-                            label: const Text('Pilih File', style: TextStyle(fontSize: 12.5)),
+                            label: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text('Pilih File', style: TextStyle(fontSize: 12.5)),
+                            ),
                           ),
                         ),
                       ],
@@ -656,7 +697,7 @@ class _LensAiScreenState extends State<LensAiScreen> {
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _soilLoading ? null : _submitSoil,
-                  child: Text(_soilLoading ? 'Menghitung Rekomendasi...' : 'Dapatkan Rekomendasi Tanaman'),
+                  child: Text(_soilLoading ? 'Menganalisis...' : 'Analisis Kondisi Tanah'),
                 ),
               ),
             ],
@@ -767,7 +808,7 @@ class _LensAiScreenState extends State<LensAiScreen> {
                                     runSpacing: 4,
                                     children: [
                                       AgriStatusBadge(
-                                        label: isSoil ? 'Input Tanah Manual' : 'AI Camera Tanaman',
+                                        label: isSoil ? 'Tanah Manual' : 'AI Camera',
                                         tone: AgriTone.green,
                                       ),
                                       if (item['plant'] is Map)
@@ -800,13 +841,17 @@ class _LensAiScreenState extends State<LensAiScreen> {
                             ),
                           ],
                         ),
-                        if (summaryPreview.isNotEmpty) ...[
+                        if (summaryPreview.isNotEmpty && isOpen) ...[
                           const SizedBox(height: 8),
                           Text(
                             summaryPreview,
-                            maxLines: isOpen ? null : 2,
-                            overflow: isOpen ? TextOverflow.visible : TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+                          ),
+                        ] else if (summaryPreview.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Ketuk untuk lihat detail',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.primary),
                           ),
                         ],
                       ],
@@ -917,9 +962,11 @@ class _PlantAnalysisCards extends StatelessWidget {
                 children: [
                   Icon(Icons.check_circle_outline, color: AppColors.primary, size: 18),
                   SizedBox(width: 8),
-                  Text(
-                    'Rekomendasi Penanganan',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primary),
+                  Expanded(
+                    child: Text(
+                      'Rekomendasi Penanganan',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primary),
+                    ),
                   ),
                 ],
               ),
@@ -1009,7 +1056,7 @@ class _SoilResultCards extends StatelessWidget {
                 ],
                 if (inputPayload != null) ...[
                   const Text(
-                    'PARAMETER INPUT TANAH MANUAL',
+                    'PARAMETER TANAH',
                     style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 8),
@@ -1079,17 +1126,18 @@ class _SoilResultCards extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 6,
                       children: [
-                        Expanded(
-                          child: Text(
-                            p['name']?.toString() ?? '-',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.heading,
-                            ),
+                        Text(
+                          p['name']?.toString() ?? '-',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.heading,
                           ),
                         ),
                         AgriStatusBadge(label: p['suitability']?.toString() ?? 'Cocok', tone: AgriTone.green),
@@ -1120,16 +1168,39 @@ class _SoilResultCards extends StatelessWidget {
                   style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.heading),
                 ),
                 const SizedBox(height: 8),
-                ...tips.map((t) => Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
+                ...tips.asMap().entries.map((entry) => Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('• ', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                          Container(
+                            width: 22,
+                            height: 22,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySoft,
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Text(
+                              '${entry.key + 1}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 9),
                           Expanded(
                             child: Text(
-                              t,
-                              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+                              entry.value,
+                              style: const TextStyle(fontSize: 12, color: AppColors.heading, height: 1.4),
                             ),
                           ),
                         ],
@@ -1170,9 +1241,11 @@ class _InfoBox extends StatelessWidget {
             children: [
               Icon(icon, size: 16, color: fg),
               const SizedBox(width: 6),
-              Text(
-                label.toUpperCase(),
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg),
+              Expanded(
+                child: Text(
+                  label.toUpperCase(),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg),
+                ),
               ),
             ],
           ),
