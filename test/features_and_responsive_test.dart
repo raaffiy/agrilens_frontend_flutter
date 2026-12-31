@@ -18,6 +18,7 @@ import 'package:agrilens_flutter/screens/shared/account_profile_screen.dart';
 import 'package:agrilens_flutter/services/api_client.dart';
 import 'package:agrilens_flutter/state/app_state.dart';
 import 'package:agrilens_flutter/theme/app_theme.dart';
+import 'package:agrilens_flutter/widgets/agri_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -738,7 +739,8 @@ void main() {
       await tester.tap(find.text('Masuk Sekarang'));
       await tester.pumpAndSettle();
 
-      // Returned to CartCheckoutScreen with phone auto-populated!
+      // Returned to CartCheckoutScreen with phone auto-populated and no welcome greeting toast!
+      expect(find.textContaining('Selamat datang kembali'), findsNothing);
       expect(find.text('Buat Pesanan COD'), findsOneWidget);
       expect(find.text('081234567890'), findsOneWidget);
 
@@ -845,6 +847,18 @@ void main() {
     await state.init();
     await state.loginAuth('tok-seller', backend._sellerUser());
 
+    // SellerDashboardScreen uniform 4 stat boxes
+    await _runWithOverflowCapture(tester, const Size(360, 740), 1.0, () async {
+      await tester.pumpWidget(_wrapScreen(state, const SellerDashboardScreen()));
+      await tester.pumpAndSettle();
+      final sizes = ['UNIT GREENHOUSE', 'BATCH TANAMAN', 'PERINGATAN', 'PRODUK TOKO']
+          .map((label) => tester.getSize(find.ancestor(of: find.text(label), matching: find.byType(AgriStatCard))))
+          .toList();
+      for (final s in sizes) {
+        expect(s, sizes.first);
+      }
+    });
+
     // GreenhouseWorkspaceScreen
     await _runWithOverflowCapture(tester, const Size(360, 740), 1.0, () async {
       await tester.pumpWidget(_wrapScreen(state, const GreenhouseWorkspaceScreen()));
@@ -906,6 +920,17 @@ void main() {
     final state = AppState(apiClient: ApiClient(client: backend.createClient()));
     await state.init();
     await state.loginAuth('tok-admin', backend._adminUser());
+
+    await _runWithOverflowCapture(tester, const Size(360, 740), 1.0, () async {
+      await tester.pumpWidget(_wrapScreen(state, const AdminDashboardScreen()));
+      await tester.pumpAndSettle();
+      final sizes = ['TOTAL PENGGUNA', 'SELLER PENDING', 'MODUL EDUKASI', 'BERITA & FORUM']
+          .map((label) => tester.getSize(find.ancestor(of: find.text(label), matching: find.byType(AgriStatCard))))
+          .toList();
+      for (final s in sizes) {
+        expect(s, sizes.first);
+      }
+    });
 
     await _runWithOverflowCapture(tester, const Size(360, 740), 1.0, () async {
       await tester.pumpWidget(_wrapScreen(state, const AdminUsersScreen()));

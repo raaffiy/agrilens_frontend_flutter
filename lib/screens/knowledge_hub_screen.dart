@@ -22,11 +22,23 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> with SingleTick
   String _moduleCat = 'Semua';
   String _forumSearch = '';
   final Set<int> _openAnswers = {};
+  bool _initializedOnce = false;
+  int _lastDataVersion = -1;
 
   @override
-  void initState() {
-    super.initState();
-    _loadAll();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final version = context.watch<AppState>().dataVersion;
+    if (!_initializedOnce) {
+      _initializedOnce = true;
+      _lastDataVersion = version;
+      _loadAll();
+    } else if (version != _lastDataVersion) {
+      _lastDataVersion = version;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadAll();
+      });
+    }
   }
 
   @override

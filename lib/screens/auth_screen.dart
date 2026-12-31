@@ -85,7 +85,6 @@ class _AuthScreenState extends State<AuthScreen> {
         Map<String, dynamic>.from(res['user'] as Map),
       );
       if (!mounted) return;
-      showAgriToast(context, 'Selamat datang kembali, ${app.user?['nama']}!');
       if (widget.redirectPopOnSuccess) {
         Navigator.of(context).pop();
       }

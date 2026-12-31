@@ -123,6 +123,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
         }
       }
       if (mounted) {
+        app.notifyDataChanged();
         setState(() {});
         showAgriToast(context, 'Profil akun & toko Seller berhasil disimpan.');
       }

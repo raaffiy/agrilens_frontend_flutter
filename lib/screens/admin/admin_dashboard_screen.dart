@@ -108,29 +108,31 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
             const SizedBox(height: 10),
 
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _AdminActionCard(
-                    icon: Icons.people_outline_rounded,
-                    title: 'Kelola Pengguna',
-                    sub: '$pendingSellers pending',
-                    tone: AgriTone.amber,
-                    onTap: () => _openSubScreen(const AdminUsersScreen()),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _AdminActionCard(
+                      icon: Icons.people_outline_rounded,
+                      title: 'Kelola Pengguna',
+                      sub: '$pendingSellers pending',
+                      tone: AgriTone.amber,
+                      onTap: () => _openSubScreen(const AdminUsersScreen()),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _AdminActionCard(
-                    icon: Icons.library_books_outlined,
-                    title: 'Konten & Forum',
-                    sub: 'Modul, berita & tanya',
-                    tone: AgriTone.sky,
-                    onTap: () => _openSubScreen(const AdminContentScreen()),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _AdminActionCard(
+                      icon: Icons.library_books_outlined,
+                      title: 'Konten & Forum',
+                      sub: 'Modul, berita & tanya',
+                      tone: AgriTone.sky,
+                      onTap: () => _openSubScreen(const AdminContentScreen()),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 10),
             AgriCard(
@@ -158,56 +160,38 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
             const SizedBox(height: 10),
 
-            if (_loading) ...[
-              const AgriSkeletonBox(height: 92),
-              const SizedBox(height: 10),
-              const AgriSkeletonBox(height: 92),
-            ] else ...[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: AgriStatCard(
-                      label: 'Total Pengguna',
-                      value: '${_stats['users_total'] ?? 0}',
-                      sub: '${_stats['users_buyer'] ?? 0} Buyer • ${_stats['seller_approved_count'] ?? 0} Seller',
-                      icon: Icons.people_outline_rounded,
-                      tone: AgriTone.green,
-                    ),
+            if (_loading)
+              const AgriStatGridSkeleton(count: 4)
+            else ...[
+              AgriStatGrid(
+                cards: [
+                  AgriStatCard(
+                    label: 'Total Pengguna',
+                    value: '${_stats['users_total'] ?? 0}',
+                    sub: '${_stats['users_buyer'] ?? 0} Buyer • ${_stats['seller_approved_count'] ?? 0} Seller',
+                    icon: Icons.people_outline_rounded,
+                    tone: AgriTone.green,
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: AgriStatCard(
-                      label: 'Seller Pending',
-                      value: '$pendingSellers',
-                      sub: 'Perlu verifikasi',
-                      icon: Icons.schedule_rounded,
-                      tone: AgriTone.amber,
-                    ),
+                  AgriStatCard(
+                    label: 'Seller Pending',
+                    value: '$pendingSellers',
+                    sub: 'Perlu verifikasi',
+                    icon: Icons.schedule_rounded,
+                    tone: AgriTone.amber,
                   ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: AgriStatCard(
-                      label: 'Modul Edukasi',
-                      value: '${_stats['modules_total'] ?? 0}',
-                      icon: Icons.menu_book_outlined,
-                      tone: AgriTone.sky,
-                    ),
+                  AgriStatCard(
+                    label: 'Modul Edukasi',
+                    value: '${_stats['modules_total'] ?? 0}',
+                    sub: 'Materi budidaya',
+                    icon: Icons.menu_book_outlined,
+                    tone: AgriTone.sky,
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: AgriStatCard(
-                      label: 'Berita & Forum',
-                      value: '${((_stats['news_total'] as num?)?.toInt() ?? 0) + ((_stats['discussions_total'] as num?)?.toInt() ?? 0)}',
-                      sub: '${_stats['news_total'] ?? 0} Berita • ${_stats['discussions_total'] ?? 0} Forum',
-                      icon: Icons.forum_outlined,
-                      tone: AgriTone.indigo,
-                    ),
+                  AgriStatCard(
+                    label: 'Berita & Forum',
+                    value: '${((_stats['news_total'] as num?)?.toInt() ?? 0) + ((_stats['discussions_total'] as num?)?.toInt() ?? 0)}',
+                    sub: '${_stats['news_total'] ?? 0} Berita • ${_stats['discussions_total'] ?? 0} Forum',
+                    icon: Icons.forum_outlined,
+                    tone: AgriTone.indigo,
                   ),
                 ],
               ),

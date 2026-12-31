@@ -237,21 +237,7 @@ void showAgriToast(
 }
 
 Route<T> agriFadeRoute<T>(Widget page) {
-  return PageRouteBuilder<T>(
-    pageBuilder: (_, _, _) => page,
-    transitionDuration: const Duration(milliseconds: 190),
-    reverseTransitionDuration: const Duration(milliseconds: 160),
-    transitionsBuilder: (_, animation, _, child) {
-      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(begin: const Offset(0, 0.02), end: Offset.zero).animate(curved),
-          child: child,
-        ),
-      );
-    },
-  );
+  return MaterialPageRoute<T>(builder: (_) => page);
 }
 
 (Color bg, Color fg, Color border) toneColors(AgriTone tone) {
@@ -549,6 +535,7 @@ class AgriStatCard extends StatelessWidget {
   final IconData icon;
   final AgriTone tone;
   final VoidCallback? onTap;
+  final bool expandHeight;
 
   const AgriStatCard({
     super.key,
@@ -558,84 +545,267 @@ class AgriStatCard extends StatelessWidget {
     required this.icon,
     this.tone = AgriTone.green,
     this.onTap,
+    this.expandHeight = false,
   });
+
+  Widget _buildIconBadge(Color bg, Color fg, {double size = 34}) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: 0.85),
+            bg,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
+        boxShadow: [
+          BoxShadow(
+            color: fg.withValues(alpha: 0.20),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Icon(icon, color: fg, size: size * 0.53),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final (bg, fg, _) = toneColors(tone);
+    final hasSub = sub != null && sub!.isNotEmpty;
+
+    if (!expandHeight) {
+      return AgriCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(13),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
+                      color: AppColors.textSecondary,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.heading,
+                      ),
+                    ),
+                  ),
+                  if (hasSub) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      sub!,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                        height: 1.25,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            _buildIconBadge(bg, fg, size: 40),
+          ],
+        ),
+      );
+    }
+
     return AgriCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(13),
-      child: Row(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
                   label.toUpperCase(),
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.35,
+                    letterSpacing: 0.3,
                     color: AppColors.textSecondary,
-                    height: 1.25,
+                    height: 1.2,
                   ),
                 ),
-                const SizedBox(height: 4),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    value,
-                    style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.heading,
-                    ),
-                  ),
-                ),
-                if (sub != null && sub!.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    sub!,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textSecondary,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withValues(alpha: 0.85),
-                  bg,
-                ],
               ),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
-              boxShadow: [
-                BoxShadow(
-                  color: fg.withValues(alpha: 0.22),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
+              const SizedBox(width: 6),
+              _buildIconBadge(bg, fg, size: 32),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 19.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.heading,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+              if (hasSub) ...[
+                const SizedBox(height: 2),
+                Text(
+                  sub!,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.textSecondary,
+                    height: 1.2,
+                  ),
                 ),
               ],
-            ),
-            child: Icon(icon, color: fg, size: 22),
+            ],
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Renders a 2-column grid of [AgriStatCard]s with uniform width and height
+/// across every row, scaled safely for accessibility text scaling.
+class AgriStatGrid extends StatelessWidget {
+  final List<AgriStatCard> cards;
+  final double spacing;
+
+  const AgriStatGrid({
+    super.key,
+    required this.cards,
+    this.spacing = 10,
+  });
+
+  static double computeTileHeight(BuildContext context, double maxWidth) {
+    final textScale = MediaQuery.textScalerOf(context).scale(14.0) / 14.0;
+    final baseHeight = maxWidth < 330 ? 142.0 : 126.0;
+    return (baseHeight * textScale.clamp(1.0, 2.0)).ceilToDouble();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileHeight = computeTileHeight(context, constraints.maxWidth);
+        final rows = <Widget>[];
+        for (int i = 0; i < cards.length; i += 2) {
+          final left = cards[i];
+          final right = i + 1 < cards.length ? cards[i + 1] : null;
+          if (rows.isNotEmpty) rows.add(SizedBox(height: spacing));
+          rows.add(
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: tileHeight,
+                    child: AgriStatCard(
+                      key: left.key,
+                      label: left.label,
+                      value: left.value,
+                      sub: left.sub,
+                      icon: left.icon,
+                      tone: left.tone,
+                      onTap: left.onTap,
+                      expandHeight: true,
+                    ),
+                  ),
+                ),
+                SizedBox(width: spacing),
+                Expanded(
+                  child: right != null
+                      ? SizedBox(
+                          height: tileHeight,
+                          child: AgriStatCard(
+                            key: right.key,
+                            label: right.label,
+                            value: right.value,
+                            sub: right.sub,
+                            icon: right.icon,
+                            tone: right.tone,
+                            onTap: right.onTap,
+                            expandHeight: true,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          );
+        }
+        return Column(mainAxisSize: MainAxisSize.min, children: rows);
+      },
+    );
+  }
+}
+
+/// Matching 2-column skeleton grid so stat cards do not jump after loading.
+class AgriStatGridSkeleton extends StatelessWidget {
+  final int count;
+  final double spacing;
+
+  const AgriStatGridSkeleton({
+    super.key,
+    this.count = 4,
+    this.spacing = 10,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileHeight = AgriStatGrid.computeTileHeight(context, constraints.maxWidth);
+        final rows = <Widget>[];
+        for (int i = 0; i < count; i += 2) {
+          if (rows.isNotEmpty) rows.add(SizedBox(height: spacing));
+          rows.add(
+            Row(
+              children: [
+                Expanded(child: AgriSkeletonBox(height: tileHeight)),
+                SizedBox(width: spacing),
+                Expanded(
+                  child: i + 1 < count
+                      ? AgriSkeletonBox(height: tileHeight)
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          );
+        }
+        return Column(mainAxisSize: MainAxisSize.min, children: rows);
+      },
     );
   }
 }

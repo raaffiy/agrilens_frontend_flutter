@@ -164,6 +164,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                               Navigator.of(sheetCtx).pop();
                               if (res?['user'] is Map && mounted) {
                                 final updated = Map<String, dynamic>.from(res['user'] as Map);
+                                context.read<AppState>().notifyDataChanged();
                                 setState(() {
                                   _users = _users.map((u) => u['id'] == updated['id'] ? updated : u).toList();
                                 });
@@ -202,6 +203,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                               Navigator.of(sheetCtx).pop();
                               if (res?['user'] is Map && mounted) {
                                 final updated = Map<String, dynamic>.from(res['user'] as Map);
+                                context.read<AppState>().notifyDataChanged();
                                 setState(() {
                                   _users = _users.map((u) => u['id'] == updated['id'] ? updated : u).toList();
                                 });

@@ -61,6 +61,7 @@ class _BuyerOrdersScreenState extends State<BuyerOrdersScreen> {
     try {
       final res = await context.read<AppState>().api.patchJson('/api/orders/$id/cancel');
       if (!mounted) return;
+      context.read<AppState>().notifyDataChanged();
       if (res?['order'] is Map) {
         final updated = Map<String, dynamic>.from(res['order'] as Map);
         setState(() {
@@ -91,25 +92,21 @@ class _BuyerOrdersScreenState extends State<BuyerOrdersScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: AgriStatCard(
-                    label: 'Berjalan',
-                    value: '$activeCount',
-                    icon: Icons.pending_actions_rounded,
-                    tone: AgriTone.amber,
-                  ),
+            AgriStatGrid(
+              cards: [
+                AgriStatCard(
+                  label: 'Berjalan',
+                  value: '$activeCount',
+                  sub: 'Pesanan aktif',
+                  icon: Icons.pending_actions_rounded,
+                  tone: AgriTone.amber,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: AgriStatCard(
-                    label: 'Siap Gate',
-                    value: '$readyCount',
-                    icon: Icons.location_on_outlined,
-                    tone: AgriTone.green,
-                  ),
+                AgriStatCard(
+                  label: 'Siap Gate',
+                  value: '$readyCount',
+                  sub: 'Siap diambil',
+                  icon: Icons.location_on_outlined,
+                  tone: AgriTone.green,
                 ),
               ],
             ),

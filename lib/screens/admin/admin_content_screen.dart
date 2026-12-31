@@ -86,6 +86,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
     try {
       await context.read<AppState>().api.delete('/api/$_activeTab/$id');
       if (mounted) {
+        context.read<AppState>().notifyDataChanged();
         showAgriToast(context, 'Konten berhasil dihapus.', tone: AgriTone.sky);
         _loadAll();
       }
@@ -221,6 +222,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
                         if (!sheetCtx.mounted) return;
                         Navigator.of(sheetCtx).pop();
                         if (mounted) {
+                          context.read<AppState>().notifyDataChanged();
                           showAgriToast(context, 'Modul berhasil disimpan.');
                           _loadAll();
                         }
@@ -314,6 +316,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
                         if (!sheetCtx.mounted) return;
                         Navigator.of(sheetCtx).pop();
                         if (mounted) {
+                          context.read<AppState>().notifyDataChanged();
                           showAgriToast(context, 'Berita berhasil disimpan.');
                           _loadAll();
                         }
@@ -387,6 +390,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> {
                         if (!sheetCtx.mounted) return;
                         Navigator.of(sheetCtx).pop();
                         if (mounted) {
+                          context.read<AppState>().notifyDataChanged();
                           showAgriToast(context, 'Diskusi berhasil diperbarui.');
                           _loadAll();
                         }

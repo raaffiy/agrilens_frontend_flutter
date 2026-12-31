@@ -36,13 +36,119 @@ class MainShell extends StatelessWidget {
       extendBody: true,
       body: AgriBottomNavScope(
         hasFloatingBottomNav: true,
-        child: IndexedStack(index: idx, children: pages),
+        child: _AnimatedTabStack(currentIndex: idx, children: pages),
       ),
       bottomNavigationBar: _LiquidGlassBottomNav(
         currentIndex: idx,
         isLoggedIn: app.isLoggedIn,
         onSelect: app.setNavIndex,
       ),
+    );
+  }
+}
+
+class _AnimatedTabStack extends StatefulWidget {
+  final int currentIndex;
+  final List<Widget> children;
+
+  const _AnimatedTabStack({
+    required this.currentIndex,
+    required this.children,
+  });
+
+  @override
+  State<_AnimatedTabStack> createState() => _AnimatedTabStackState();
+}
+
+class _AnimatedTabStackState extends State<_AnimatedTabStack>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final CurvedAnimation _curve;
+  int? _previousIndex;
+  int _direction = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+      value: 1.0,
+    );
+    _curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted && _previousIndex != null) {
+        setState(() => _previousIndex = null);
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedTabStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.currentIndex != oldWidget.currentIndex) {
+      _previousIndex = oldWidget.currentIndex;
+      _direction = widget.currentIndex > oldWidget.currentIndex ? 1 : -1;
+      _controller.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: List.generate(widget.children.length, (i) {
+        final isActive = i == widget.currentIndex;
+        final isPrevious = i == _previousIndex && _controller.isAnimating;
+        final isVisible = isActive || isPrevious;
+
+        Widget child = KeyedSubtree(
+          key: ValueKey('tab_$i'),
+          child: widget.children[i],
+        );
+
+        if (isPrevious) {
+          child = IgnorePointer(
+            ignoring: true,
+            child: FadeTransition(
+              opacity: Tween<double>(begin: 1.0, end: 0.0).animate(_curve),
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: Offset.zero,
+                  end: Offset(-0.025 * _direction, 0),
+                ).animate(_curve),
+                child: child,
+              ),
+            ),
+          );
+        } else if (isActive && _previousIndex != null) {
+          child = FadeTransition(
+            opacity: _curve,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: Offset(0.03 * _direction, 0),
+                end: Offset.zero,
+              ).animate(_curve),
+              child: child,
+            ),
+          );
+        }
+
+        return Offstage(
+          offstage: !isVisible,
+          child: TickerMode(
+            enabled: isVisible,
+            child: child,
+          ),
+        );
+      }),
     );
   }
 }
@@ -248,19 +354,37 @@ class _AccountWorkspaceTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final String stateKey;
+    final Widget screen;
+
     if (!app.isLoggedIn) {
-      return const AuthScreen();
-    }
-    if (app.isAdmin) {
-      return const AdminDashboardScreen();
-    }
-    if (app.isSeller) {
+      stateKey = 'auth';
+      screen = const AuthScreen();
+    } else if (app.isAdmin) {
+      stateKey = 'admin';
+      screen = const AdminDashboardScreen();
+    } else if (app.isSeller) {
       if (app.isVerifiedSeller) {
-        return const SellerDashboardScreen();
+        stateKey = 'seller_verified';
+        screen = const SellerDashboardScreen();
+      } else {
+        stateKey = 'seller_pending';
+        screen = const SellerVerificationScreen();
       }
-      return const SellerVerificationScreen();
+    } else {
+      stateKey = 'buyer';
+      screen = const _BuyerWorkspaceHome();
     }
-    return const _BuyerWorkspaceHome();
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: KeyedSubtree(
+        key: ValueKey(stateKey),
+        child: screen,
+      ),
+    );
   }
 }
 
