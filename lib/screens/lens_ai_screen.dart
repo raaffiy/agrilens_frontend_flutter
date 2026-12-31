@@ -441,7 +441,7 @@ class _LensAiScreenState extends State<LensAiScreen> {
                     ..._userPlants.map(
                       (p) => DropdownMenuItem<int?>(
                         value: p['id'] as int,
-                        child: Text(p['label'].toString(), overflow: TextOverflow.ellipsis),
+                        child: Text(p['label'].toString(), maxLines: 2, softWrap: true),
                       ),
                     ),
                   ],

@@ -406,18 +406,26 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                     const SizedBox(height: 8),
                                     Text(
                                       s['bio'].toString(),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.35),
                                     ),
                                   ],
                                   const SizedBox(height: 8),
                                   if ((s['address']?.toString() ?? '').isNotEmpty)
-                                    Text(
-                                      '📍 ${s['address']}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                                    Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Padding(
+                                          padding: EdgeInsets.only(top: 1),
+                                          child: Icon(Icons.location_city_outlined, size: 13, color: AppColors.textSecondary),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Expanded(
+                                          child: Text(
+                                            s['address'].toString(),
+                                            style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.3),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   const SizedBox(height: 4),
                                   Row(
@@ -664,8 +672,6 @@ class _ProductListCard extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     product['description']!.toString(),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.35),
                   ),
                 ],
